@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F6F5F1;
+  --color-paper: #FFFFFF;
+  --color-subtle: #EFEDE7;
+  --color-hairline: #E0DDD5;
+  --color-ink: #181A1F;
+  --color-ink-secondary: #4B5059;
+  --color-ink-muted: #6A707A;
+  --color-navy: #1B365D;
+  --color-navy-hover: #142947;
+  --color-highlight: #FEF08A;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Smooth highlight pulse when a citation jumps to an evidence excerpt */
+@keyframes evidencePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(27, 54, 93, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(27, 54, 93, 0.14);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(27, 54, 93, 0);
+  }
+}
+
+.evidence-focus-pulse {
+  animation: evidencePulse 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Quiet custom scrollbars for reading panes */
+.scroll-pane {
+  scrollbar-width: thin;
+  scrollbar-color: #D2CEC4 transparent;
+}
+.scroll-pane::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-pane::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-pane::-webkit-scrollbar-thumb {
+  background-color: #D2CEC4;
+  border-radius: 3px;
+}
+.scroll-pane::-webkit-scrollbar-thumb:hover {
+  background-color: #B8B3A7;
+}

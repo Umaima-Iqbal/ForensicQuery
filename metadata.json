@@ -1,0 +1,6 @@
+{
+  "name": "ForensicQuery",
+  "description": "Evidence-grounded case investigation workbench using Gemini embeddings, cosine retrieval, strict JSON citations, verbatim quote verification, and abstention guards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

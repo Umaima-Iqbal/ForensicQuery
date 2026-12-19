@@ -1,0 +1,123 @@
+{
+  "case_id": "FQ-2026-041",
+  "case_title": "The Mercer Gallery Missing Folio",
+  "case_subtitle": "Archival loss inquiry concerning the 1848 Calder Botanical Folio removed from Vault Room B on October 14, 2026.",
+  "jurisdiction": "Fictional Internal Review Board",
+  "opened_date": "2026-10-15",
+  "disclaimer": "Fictional data. AI output is a lead, not proof.",
+  "documents": [
+    {
+      "doc_id": "DOC-01",
+      "exhibit_ref": "Exhibit A-01",
+      "title": "Incident Intake Summary",
+      "type": "Incident Report",
+      "date": "2026-10-15",
+      "author": "Capt. Hannah Reid, Gallery Compliance",
+      "summary": "Initial loss report filed after the 1848 Calder Botanical Folio was found absent during the morning vault count.",
+      "sections": [
+        "At 08:20 on October 15, 2026, Registrar Priya Nair opened Vault Room B for a scheduled loan preparation and discovered that Archive Box 17 was empty. The missing item is the 1848 Calder Botanical Folio, a linen-bound ledger containing 42 hand-tinted plates insured for $480,000 under Policy MG-8841.",
+        "The outer brass padlock on Archive Box 17 showed no tool marks, scratching, or forced entry indicators. Vault Room B itself uses a dual-factor keycard and PIN reader; the reader casing appeared intact and no tamper alarm was logged between 18:00 on October 14 and 08:20 on October 15.",
+        "All staff present on October 14 after 18:00 were placed on administrative interview notice: Museum Director Martin Cole, Night Security Officer Elena Vance, Facilities Lead Tomas Novak, and Visiting Restorer Julian Mercer-Hayes. No arrests have been made, and the current location of the folio remains unknown."
+      ]
+    },
+    {
+      "doc_id": "DOC-02",
+      "exhibit_ref": "Exhibit B-04",
+      "title": "Electronic Badge Access Log",
+      "type": "Access Telemetry",
+      "date": "2026-10-14",
+      "author": "Automated Access Control Export (Kastle-Sim)",
+      "summary": "Raw door reader timestamps covering the West Service Corridor, Loading Dock, and Vault Room B from 18:00 to 23:30.",
+      "sections": [
+        "Reader LOG-101 (Main Lobby Exit): 18:12 — Priya Nair (ID 1042), EXIT. 18:34 — Loading Dock Clerk Ben Ortiz (ID 1108), EXIT. 20:52 — Martin Cole (ID 1001), NO EXIT RECORDED at Main Lobby Exit during the evening window.",
+        "Reader LOG-207 (West Service Corridor): 20:41 — Julian Mercer-Hayes (ID 2088, Temp Pass), ENTRY. 21:14 — Martin Cole (ID 1001), ENTRY granted via standard keycard. 21:29 — Martin Cole (ID 1001), EXIT toward subterranean garage stairwell.",
+        "Reader LOG-309 (Vault Room B): 18:05 — Priya Nair (ID 1042), LOCKED & ARMED. 21:18 — Entry granted using Override Master Credential #M-02 paired with PIN. System notes indicate Master Credential #M-02 is jointly assigned to the Office of the Director and Facilities Lead Tomas Novak, though its physical backup token was stored inside the Facilities key cabinet.",
+        "Reader LOG-112 (Loading Dock Roll-Up Door): 18:28 — Door closed and magnetically latched. 21:22 — Manual inside release bar triggered briefly for 47 seconds before re-latching. No incoming badge swipe accompanied the 21:22 opening."
+      ]
+    },
+    {
+      "doc_id": "DOC-03",
+      "exhibit_ref": "Exhibit C-02",
+      "title": "Interview Transcript: Martin Cole",
+      "type": "Witness Statement",
+      "date": "2026-10-15",
+      "author": "Recorded by Investigator D. Alvarez",
+      "summary": "Statement by Museum Director Martin Cole regarding his departure time, keycard custody, and knowledge of Vault Room B.",
+      "sections": [
+        "When asked about his evening schedule on October 14, Director Martin Cole stated: \"I finished signing the loan addendum around 20:30, shut off my office lamp, and left the building through the main lobby at 20:45 sharp. I went straight home and did not return until morning.\"",
+        "Asked specifically whether he entered the West Service Corridor or approached Vault Room B after 21:00, Cole replied: \"Absolutely not. The west service corridor door is kept bolted after 21:00 anyway, and my badge never left my coat pocket all evening.\"",
+        "Regarding Master Credential #M-02, Cole confirmed he knows the backup PIN exists for fire emergencies but claimed he last used Master Credential #M-02 during the August climate sensor inspection. He noted that Tomas Novak had recently requested permission to check humidity seals in Vault Room B ahead of the winter gala."
+      ]
+    },
+    {
+      "doc_id": "DOC-04",
+      "exhibit_ref": "Exhibit C-05",
+      "title": "Interview Transcript: Elena Vance",
+      "type": "Witness Statement",
+      "date": "2026-10-15",
+      "author": "Recorded by Investigator D. Alvarez",
+      "summary": "Account from Night Security Officer Elena Vance covering her 20:00–04:00 patrol route and observations near the vault.",
+      "sections": [
+        "Officer Elena Vance began her shift at 20:00 and completed her first exterior perimeter sweep by 20:55. At approximately 21:10, while walking back past the glass atrium toward the service hallway, she observed a wheeled linen delivery cart parked outside the anteroom to Vault Room B.",
+        "Vance stated: \"The cart had a heavy gray canvas tarp draped over a flat crate about the size of a broadsheet ledger. Nobody was standing beside it when I rounded the corner, and I assumed it was the late archival framing delivery.\"",
+        "When asked why she did not stop to inspect the cart immediately, Vance explained that she received a radio alert about Camera 4 going dark on the east-west corridor feed at 20:51, and she stepped into the guard booth from 21:12 to 21:24 attempting to reboot the NVR console. She did not see anyone exit through the loading dock."
+      ]
+    },
+    {
+      "doc_id": "DOC-05",
+      "exhibit_ref": "Exhibit D-01",
+      "title": "CCTV & IT Maintenance Audit",
+      "type": "Technical Audit",
+      "date": "2026-10-16",
+      "author": "Sonia Patel, IT Infrastructure Specialist",
+      "summary": "Verification of Camera 4 downtime and maintenance ticket history for October 14, 2026.",
+      "sections": [
+        "Camera 4 covers the junction between the West Service Corridor and the Vault Room B anteroom. Video archive review confirms an uninterrupted loss of signal beginning at 20:50:19 and ending at 21:31:04 on October 14. The outage lasted 40 minutes and 45 seconds.",
+        "In a preliminary verbal briefing on October 15, Facilities Lead Tomas Novak stated that the outage was caused by a pre-approved firmware patch window scheduled by IT from 20:50 to 21:30. However, IT Ticketing System record #4419 explicitly reads: \"Firmware patch for Corridor Cameras 3-5 DEFERRED to Friday, October 17, 22:00 at supervisor request. No maintenance authorized for October 14.\"",
+        "Diagnostic voltage logs attached to Switch Rack SR-2 show the Ethernet port feeding Camera 4 experienced a clean physical cable disconnect at 20:50:19 and was physically re-seated at 21:31:02. Switch Rack SR-2 sits inside the Facilities utility closet next to the key cabinet."
+      ]
+    },
+    {
+      "doc_id": "DOC-06",
+      "exhibit_ref": "Exhibit E-03",
+      "title": "Loading Dock & Courier Log",
+      "type": "Shipping Record",
+      "date": "2026-10-14",
+      "author": "Ben Ortiz, Loading Dock Clerk",
+      "summary": "Scheduled deliveries, manifest signatures, and evening lock-down confirmation for October 14.",
+      "sections": [
+        "Only two inbound shipments were logged on October 14: Crate #902 (acid-free archival sleeves from Paperwork Supply Co., signed at 11:15) and Crate #908 (gallery lighting ballast replacements, signed at 15:42). Both manifests were closed out and filed in Binder 12.",
+        "Clerk Ben Ortiz recorded the final dock inspection at 18:30: \"No scheduled deliveries after 18:30. All freight vendors notified of evening lockdown. Loading dock floor cleared and linen carts parked upright in Bay 2 with wheel brakes locked.\"",
+        "The next morning at 07:45, Ortiz noticed that Linen Cart #3 was missing its standard blue webbing strap and had been rolled from Bay 2 into Bay 1 near the inside release bar. Fine brass shavings were not found, though two wet tire tracks crossed the concrete threshold toward the exterior alley."
+      ]
+    },
+    {
+      "doc_id": "DOC-07",
+      "exhibit_ref": "Exhibit F-02",
+      "title": "Internal Email Thread: Restorer Inquiry",
+      "type": "Correspondence",
+      "date": "2026-10-13",
+      "author": "Archive Mail Export",
+      "summary": "Email exchange between Visiting Restorer Julian Mercer-Hayes and Registrar Priya Nair one day before the disappearance.",
+      "sections": [
+        "From: Julian Mercer-Hayes (10/13/2026 14:12) To: Priya Nair — Subject: Calder Folio Plate Check. \"Priya, could I get extended evening access on October 14 to photograph watermark bindings on the 1848 Calder Botanical Folio? My flight leaves Thursday morning and daytime slots are fully booked.\"",
+        "From: Priya Nair (10/13/2026 15:04) To: Julian Mercer-Hayes — Subject: Re: Calder Folio Plate Check. \"Sorry Julian, Vault Room B rules prohibit solo restorer access after 18:00. You may use the West Service Corridor reading alcove until 21:00 to review digital scans, and I will set up the physical loan inspection for 09:00 tomorrow.\"",
+        "From: Martin Cole (10/13/2026 16:40) To: Priya Nair — CC: Julian Mercer-Hayes. \"Noted. Please keep the Calder Folio inside Archive Box 17 until the insurer's appraiser confirms the transit crate specs on Friday.\""
+      ]
+    },
+    {
+      "doc_id": "DOC-08",
+      "exhibit_ref": "Exhibit G-01",
+      "title": "Physical Trace & Key Cabinet Exam",
+      "type": "Forensic Note",
+      "date": "2026-10-16",
+      "author": "Dr. Leo Nakamura, Independent Examiner",
+      "summary": "Preliminary inspection of the Facilities key cabinet, Switch Rack SR-2, and Linen Cart #3.",
+      "sections": [
+        "The Facilities key cabinet uses a mechanical wafer lock requiring a brass key held by Tomas Novak; a spare copy is sealed in a tamper-evident envelope inside the Director's office safe. On October 16, the spare envelope seal was intact and dated June 2, 2026.",
+        "Latent print lifting on Switch Rack SR-2 door latch returned two partial smudges unsuitable for automated identification. No legible fingerprints were recovered from the Ethernet plug serving Camera 4, consistent with gloved handling or a wiped surface.",
+        "Soil and tire residue from Linen Cart #3 wheel treads matched damp limestone gravel found along the north alley apron outside the loading dock. No DNA samples were submitted, and no external vehicle license plates were captured by street-facing municipal cameras."
+      ]
+    }
+  ]
+}
