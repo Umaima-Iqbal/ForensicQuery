@@ -1,123 +1,100 @@
-{
-  "case_id": "FQ-2026-041",
-  "case_title": "The Mercer Gallery Missing Folio",
-  "case_subtitle": "Archival loss inquiry concerning the 1848 Calder Botanical Folio removed from Vault Room B on October 14, 2026.",
-  "jurisdiction": "Fictional Internal Review Board",
-  "opened_date": "2026-10-15",
-  "disclaimer": "Fictional data. AI output is a lead, not proof.",
-  "documents": [
-    {
-      "doc_id": "DOC-01",
-      "exhibit_ref": "Exhibit A-01",
-      "title": "Incident Intake Summary",
-      "type": "Incident Report",
-      "date": "2026-10-15",
-      "author": "Capt. Hannah Reid, Gallery Compliance",
-      "summary": "Initial loss report filed after the 1848 Calder Botanical Folio was found absent during the morning vault count.",
-      "sections": [
-        "At 08:20 on October 15, 2026, Registrar Priya Nair opened Vault Room B for a scheduled loan preparation and discovered that Archive Box 17 was empty. The missing item is the 1848 Calder Botanical Folio, a linen-bound ledger containing 42 hand-tinted plates insured for $480,000 under Policy MG-8841.",
-        "The outer brass padlock on Archive Box 17 showed no tool marks, scratching, or forced entry indicators. Vault Room B itself uses a dual-factor keycard and PIN reader; the reader casing appeared intact and no tamper alarm was logged between 18:00 on October 14 and 08:20 on October 15.",
-        "All staff present on October 14 after 18:00 were placed on administrative interview notice: Museum Director Martin Cole, Night Security Officer Elena Vance, Facilities Lead Tomas Novak, and Visiting Restorer Julian Mercer-Hayes. No arrests have been made, and the current location of the folio remains unknown."
-      ]
-    },
-    {
-      "doc_id": "DOC-02",
-      "exhibit_ref": "Exhibit B-04",
-      "title": "Electronic Badge Access Log",
-      "type": "Access Telemetry",
-      "date": "2026-10-14",
-      "author": "Automated Access Control Export (Kastle-Sim)",
-      "summary": "Raw door reader timestamps covering the West Service Corridor, Loading Dock, and Vault Room B from 18:00 to 23:30.",
-      "sections": [
-        "Reader LOG-101 (Main Lobby Exit): 18:12 — Priya Nair (ID 1042), EXIT. 18:34 — Loading Dock Clerk Ben Ortiz (ID 1108), EXIT. 20:52 — Martin Cole (ID 1001), NO EXIT RECORDED at Main Lobby Exit during the evening window.",
-        "Reader LOG-207 (West Service Corridor): 20:41 — Julian Mercer-Hayes (ID 2088, Temp Pass), ENTRY. 21:14 — Martin Cole (ID 1001), ENTRY granted via standard keycard. 21:29 — Martin Cole (ID 1001), EXIT toward subterranean garage stairwell.",
-        "Reader LOG-309 (Vault Room B): 18:05 — Priya Nair (ID 1042), LOCKED & ARMED. 21:18 — Entry granted using Override Master Credential #M-02 paired with PIN. System notes indicate Master Credential #M-02 is jointly assigned to the Office of the Director and Facilities Lead Tomas Novak, though its physical backup token was stored inside the Facilities key cabinet.",
-        "Reader LOG-112 (Loading Dock Roll-Up Door): 18:28 — Door closed and magnetically latched. 21:22 — Manual inside release bar triggered briefly for 47 seconds before re-latching. No incoming badge swipe accompanied the 21:22 opening."
-      ]
-    },
-    {
-      "doc_id": "DOC-03",
-      "exhibit_ref": "Exhibit C-02",
-      "title": "Interview Transcript: Martin Cole",
-      "type": "Witness Statement",
-      "date": "2026-10-15",
-      "author": "Recorded by Investigator D. Alvarez",
-      "summary": "Statement by Museum Director Martin Cole regarding his departure time, keycard custody, and knowledge of Vault Room B.",
-      "sections": [
-        "When asked about his evening schedule on October 14, Director Martin Cole stated: \"I finished signing the loan addendum around 20:30, shut off my office lamp, and left the building through the main lobby at 20:45 sharp. I went straight home and did not return until morning.\"",
-        "Asked specifically whether he entered the West Service Corridor or approached Vault Room B after 21:00, Cole replied: \"Absolutely not. The west service corridor door is kept bolted after 21:00 anyway, and my badge never left my coat pocket all evening.\"",
-        "Regarding Master Credential #M-02, Cole confirmed he knows the backup PIN exists for fire emergencies but claimed he last used Master Credential #M-02 during the August climate sensor inspection. He noted that Tomas Novak had recently requested permission to check humidity seals in Vault Room B ahead of the winter gala."
-      ]
-    },
-    {
-      "doc_id": "DOC-04",
-      "exhibit_ref": "Exhibit C-05",
-      "title": "Interview Transcript: Elena Vance",
-      "type": "Witness Statement",
-      "date": "2026-10-15",
-      "author": "Recorded by Investigator D. Alvarez",
-      "summary": "Account from Night Security Officer Elena Vance covering her 20:00–04:00 patrol route and observations near the vault.",
-      "sections": [
-        "Officer Elena Vance began her shift at 20:00 and completed her first exterior perimeter sweep by 20:55. At approximately 21:10, while walking back past the glass atrium toward the service hallway, she observed a wheeled linen delivery cart parked outside the anteroom to Vault Room B.",
-        "Vance stated: \"The cart had a heavy gray canvas tarp draped over a flat crate about the size of a broadsheet ledger. Nobody was standing beside it when I rounded the corner, and I assumed it was the late archival framing delivery.\"",
-        "When asked why she did not stop to inspect the cart immediately, Vance explained that she received a radio alert about Camera 4 going dark on the east-west corridor feed at 20:51, and she stepped into the guard booth from 21:12 to 21:24 attempting to reboot the NVR console. She did not see anyone exit through the loading dock."
-      ]
-    },
-    {
-      "doc_id": "DOC-05",
-      "exhibit_ref": "Exhibit D-01",
-      "title": "CCTV & IT Maintenance Audit",
-      "type": "Technical Audit",
-      "date": "2026-10-16",
-      "author": "Sonia Patel, IT Infrastructure Specialist",
-      "summary": "Verification of Camera 4 downtime and maintenance ticket history for October 14, 2026.",
-      "sections": [
-        "Camera 4 covers the junction between the West Service Corridor and the Vault Room B anteroom. Video archive review confirms an uninterrupted loss of signal beginning at 20:50:19 and ending at 21:31:04 on October 14. The outage lasted 40 minutes and 45 seconds.",
-        "In a preliminary verbal briefing on October 15, Facilities Lead Tomas Novak stated that the outage was caused by a pre-approved firmware patch window scheduled by IT from 20:50 to 21:30. However, IT Ticketing System record #4419 explicitly reads: \"Firmware patch for Corridor Cameras 3-5 DEFERRED to Friday, October 17, 22:00 at supervisor request. No maintenance authorized for October 14.\"",
-        "Diagnostic voltage logs attached to Switch Rack SR-2 show the Ethernet port feeding Camera 4 experienced a clean physical cable disconnect at 20:50:19 and was physically re-seated at 21:31:02. Switch Rack SR-2 sits inside the Facilities utility closet next to the key cabinet."
-      ]
-    },
-    {
-      "doc_id": "DOC-06",
-      "exhibit_ref": "Exhibit E-03",
-      "title": "Loading Dock & Courier Log",
-      "type": "Shipping Record",
-      "date": "2026-10-14",
-      "author": "Ben Ortiz, Loading Dock Clerk",
-      "summary": "Scheduled deliveries, manifest signatures, and evening lock-down confirmation for October 14.",
-      "sections": [
-        "Only two inbound shipments were logged on October 14: Crate #902 (acid-free archival sleeves from Paperwork Supply Co., signed at 11:15) and Crate #908 (gallery lighting ballast replacements, signed at 15:42). Both manifests were closed out and filed in Binder 12.",
-        "Clerk Ben Ortiz recorded the final dock inspection at 18:30: \"No scheduled deliveries after 18:30. All freight vendors notified of evening lockdown. Loading dock floor cleared and linen carts parked upright in Bay 2 with wheel brakes locked.\"",
-        "The next morning at 07:45, Ortiz noticed that Linen Cart #3 was missing its standard blue webbing strap and had been rolled from Bay 2 into Bay 1 near the inside release bar. Fine brass shavings were not found, though two wet tire tracks crossed the concrete threshold toward the exterior alley."
-      ]
-    },
-    {
-      "doc_id": "DOC-07",
-      "exhibit_ref": "Exhibit F-02",
-      "title": "Internal Email Thread: Restorer Inquiry",
-      "type": "Correspondence",
-      "date": "2026-10-13",
-      "author": "Archive Mail Export",
-      "summary": "Email exchange between Visiting Restorer Julian Mercer-Hayes and Registrar Priya Nair one day before the disappearance.",
-      "sections": [
-        "From: Julian Mercer-Hayes (10/13/2026 14:12) To: Priya Nair — Subject: Calder Folio Plate Check. \"Priya, could I get extended evening access on October 14 to photograph watermark bindings on the 1848 Calder Botanical Folio? My flight leaves Thursday morning and daytime slots are fully booked.\"",
-        "From: Priya Nair (10/13/2026 15:04) To: Julian Mercer-Hayes — Subject: Re: Calder Folio Plate Check. \"Sorry Julian, Vault Room B rules prohibit solo restorer access after 18:00. You may use the West Service Corridor reading alcove until 21:00 to review digital scans, and I will set up the physical loan inspection for 09:00 tomorrow.\"",
-        "From: Martin Cole (10/13/2026 16:40) To: Priya Nair — CC: Julian Mercer-Hayes. \"Noted. Please keep the Calder Folio inside Archive Box 17 until the insurer's appraiser confirms the transit crate specs on Friday.\""
-      ]
-    },
-    {
-      "doc_id": "DOC-08",
-      "exhibit_ref": "Exhibit G-01",
-      "title": "Physical Trace & Key Cabinet Exam",
-      "type": "Forensic Note",
-      "date": "2026-10-16",
-      "author": "Dr. Leo Nakamura, Independent Examiner",
-      "summary": "Preliminary inspection of the Facilities key cabinet, Switch Rack SR-2, and Linen Cart #3.",
-      "sections": [
-        "The Facilities key cabinet uses a mechanical wafer lock requiring a brass key held by Tomas Novak; a spare copy is sealed in a tamper-evident envelope inside the Director's office safe. On October 16, the spare envelope seal was intact and dated June 2, 2026.",
-        "Latent print lifting on Switch Rack SR-2 door latch returned two partial smudges unsuitable for automated identification. No legible fingerprints were recovered from the Ethernet plug serving Camera 4, consistent with gloved handling or a wiped surface.",
-        "Soil and tire residue from Linen Cart #3 wheel treads matched damp limestone gravel found along the north alley apron outside the loading dock. No DNA samples were submitted, and no external vehicle license plates were captured by street-facing municipal cameras."
-      ]
-    }
-  ]
-}
+[
+  {
+    "doc_id": "DOC01",
+    "title": "Incident Report: Prototype Archive Exfiltration Alert",
+    "type": "Incident Report",
+    "date": "2026-10-23",
+    "content": "Case Reference: NX-IR-2026-1022. Organization: Nexora Labs (Fictional Internal Review). Prepared by: Imran Qureshi, Corporate Compliance Lead.\n\nAt 08:15 on Friday, October 23, 2026, automated Data Loss Prevention (DLP) monitoring flagged an unauthorized bulk archive export originating from Research Wing Lab Workstation LAB-WS-14 during the previous evening. The flagged file was NX-V4-Prototype.tar.gz (4.82 GB), containing proprietary firmware schematics and PCB calibration models from the restricted PROTO-X9 repository.\n\nPreliminary review confirmed that the export completed at 10:15 PM (22:15) on Thursday, October 22, 2026 to an unregistered removable USB mass-storage device. No external cloud upload or email attachment matching the archive size was detected by gateway filters. The physical workstation LAB-WS-14 showed no signs of forced entry into Lab Wing B, and no door-tamper alarms fired overnight.\n\nAll personnel assigned to the PROTO-X9 program or holding active night credentials were placed on internal interview notice: Daniyal Rehan (Senior Systems Engineer, EMP-204), Sana Tariq (QA Lead, EMP-311), Ayesha Mahmood (R&D Engineering Manager, EMP-109), and Farhan Siddiqui (Evening Security Desk Officer, EMP-502). Formal statements, electronic badge records, server access logs, CCTV summaries, HR records, and corporate expense receipts were preserved for review. This report records findings only and does not determine fault or legal responsibility."
+  },
+  {
+    "doc_id": "DOC02",
+    "title": "Witness Statement: Daniyal Rehan (EMP-204)",
+    "type": "Witness Statement",
+    "date": "2026-10-23",
+    "content": "Interviewee: Daniyal Rehan, Senior Systems Engineer (EMP-204). Conducted by: Nadia Kamal, Internal Review Investigator. Location: Nexora Labs Conference Room C, 10:30 AM.\n\nI arrived at the office around 9:15 AM on Thursday, October 22, and spent most of the day debugging thermal sensors for the NX-V4 prototype release. I had a quick sandwich at my desk around 6:30 PM and wrapped up my build notes by late evening.\n\nWhen asked exactly when he departed Nexora Labs on October 22, Daniyal stated clearly: \"I left at 8:00 PM sharp. I packed my messenger bag, shut down my monitor, and walked out before the evening rush died down. I did not swipe back in and I did not return to the building later that night.\"\n\nAsked whether he accessed the PROTO-X9 repository or connected a USB flash drive to LAB-WS-14 after 9:30 PM, Daniyal replied: \"No, I wasn't even in the building after 8:00 PM. Maybe someone used an old session or left a script running. I also don't carry unregistered USB drives on site.\" He added that he keeps his employee badge inside his lanyard pouch and did not lend it to anyone on October 22. He declined to comment further pending review of the IT logs."
+  },
+  {
+    "doc_id": "DOC03",
+    "title": "Witness Statement: Farhan Siddiqui (EMP-502)",
+    "type": "Witness Statement",
+    "date": "2026-10-23",
+    "content": "Interviewee: Farhan Siddiqui, Evening Security Desk Officer (EMP-502). Conducted by: Nadia Kamal, Internal Review Investigator. Location: Nexora Labs Security Office, 1:15 PM.\n\nI worked the evening lobby desk from 4:00 PM to midnight on Thursday, October 22, 2026. My duties include monitoring the main reception counter, logging visitor passes, and conducting a physical floor sweep of the R&D wing at 9:00 PM.\n\nDuring my walk-through at 8:55 PM, I turned off the overhead lights in the break area and checked the glass doors along Lab Wing B. Everything looked quiet. Farhan stated: \"The office was completely empty by 9:00 PM. I locked the inner reception divider and nobody remained at the engineering desks or inside the lab corridor.\"\n\nAfter returning to the lobby desk, I spent roughly forty minutes between 9:25 PM and 10:05 PM in the back storage alcove signing off courier boxes and updating the weekend key sheet, so I did not continuously watch the East Side badge turnstile or the lobby feed. I do not recall seeing Daniyal Rehan exit through the main turnstile after 8:00 PM, nor did I see Sana Tariq on site late in the evening. I signed out normally at 12:02 AM."
+  },
+  {
+    "doc_id": "DOC04",
+    "title": "Witness Statement: Sana Tariq (EMP-311)",
+    "type": "Witness Statement",
+    "date": "2026-10-23",
+    "content": "Interviewee: Sana Tariq, QA Lead (EMP-311). Conducted by: Nadia Kamal, Internal Review Investigator. Location: Nexora Labs Conference Room B, 2:45 PM.\n\nOn Thursday, October 22, I worked on site from 9:00 AM until around 6:15 PM, when I badged out at the main lobby exit and left the building for the evening. I did not return to Nexora Labs after 6:15 PM.\n\nBefore leaving, my manager Ayesha Mahmood approved an urgent staging regression check for ticket JIRA-8821 to verify a UI latency patch before Friday morning's client demo. As scheduled, I logged in remotely over the corporate VPN from my company-issued laptop around 10:05 PM. My session was strictly limited to srv-qa-staging and the automated test runner.\n\nI do not hold write or export permissions for the restricted PROTO-X9 firmware repository, and I have never used workstation LAB-WS-14. I finished the smoke tests at 10:42 PM, posted the pass summary on ticket JIRA-8821, and disconnected from the VPN. When informed that investigators noticed a late login under my account, I encouraged IT to check the VPN origin host, ticket timestamps, and repository ACL logs, which should confirm my work only touched staging QA builds."
+  },
+  {
+    "doc_id": "DOC05",
+    "title": "Witness Statement: Ayesha Mahmood (EMP-109)",
+    "type": "Witness Statement",
+    "date": "2026-10-23",
+    "content": "Interviewee: Ayesha Mahmood, R&D Engineering Manager (EMP-109). Conducted by: Nadia Kamal, Internal Review Investigator. Location: Nexora Labs Office 402, 4:10 PM.\n\nI manage both the core firmware group and release QA for Nexora Labs. On October 22, I left the office at 6:40 PM to attend an industry dinner and did not log into internal servers overnight. Both Daniyal Rehan and Sana Tariq report directly to me.\n\nRegarding Sana Tariq, I explicitly authorized her late-evening remote VPN login under change ticket JIRA-8821 to rerun regression tests on srv-qa-staging. Sana does not have access credentials for the confidential PROTO-X9 hardware files, and her test window was documented in advance in our team email thread and change log.\n\nRegarding Daniyal Rehan, he is one of four engineers with read access to PROTO-X9 on LAB-WS-14. On Wednesday afternoon, October 21, he asked casually whether offline tarball backups of NX-V4-Prototype could be staged for travel review, and I told him no—policy forbids copying PROTO-X9 archives onto portable media without written VP sign-off. He seemed frustrated during our brief conversation but nodded and said he understood. I have no direct knowledge of what occurred on the evening of October 22."
+  },
+  {
+    "doc_id": "DOC06",
+    "title": "Email Thread: NX-V4 Pre-Demo Coordination",
+    "type": "Email Thread",
+    "date": "2026-10-22",
+    "content": "From: Ayesha Mahmood <ayesha.m@nexoralabs.example>\nTo: Sana Tariq <sana.t@nexoralabs.example>; Daniyal Rehan <daniyal.r@nexoralabs.example>\nDate: 2026-10-22 16:48\nSubject: Overnight QA Check & PROTO-X9 Freeze\n\nTeam, reminders ahead of Friday's partner demo:\n1. PROTO-X9 firmware freeze takes effect at 18:00 today. No exports or USB copies of NX-V4-Prototype are permitted without written Security + VP approval.\n2. Sana, please run the JIRA-8821 staging regression suite remotely over VPN tonight after the build job clears (target window 22:00-23:00). Do not touch production or PROTO-X9.\n\n---\nFrom: Daniyal Rehan <daniyal.r@nexoralabs.example>\nTo: Ayesha Mahmood <ayesha.m@nexoralabs.example>\nDate: 2026-10-22 17:19\nSubject: Re: Overnight QA Check & PROTO-X9 Freeze\n\nUnderstood. I will wrap up bench calibration and head out around 8 PM tonight. Let me know if the bench sensor unit still throws a voltage dip tomorrow.\n\n---\nFrom: Sana Tariq <sana.t@nexoralabs.example>\nTo: Ayesha Mahmood <ayesha.m@nexoralabs.example>\nDate: 2026-10-22 17:32\nSubject: Re: Overnight QA Check & PROTO-X9 Freeze\n\nConfirmed. I'll log in via VPN around 10:05 PM once automated builds finish and post the JIRA-8821 results directly to the ticket."
+  },
+  {
+    "doc_id": "DOC07",
+    "title": "Internal Chat Export: #nx-v4-release (Oct 22)",
+    "type": "Chat Export",
+    "date": "2026-10-22",
+    "content": "Channel: #nx-v4-release (Nexora Internal Slack-Archive Export). All timestamps local (PKT / UTC+5).\n\n[17:55] @bilal.k (DevOps): Build #448 passed lint. Pushing staging image to srv-qa-staging now.\n[18:02] @sana.t: Thanks Bilal! Heading out shortly, I'll jump on VPN around 10 PM to finish JIRA-8821.\n[18:10] @daniyal.r: Does LAB-WS-14 still keep the full NX-V4-Prototype archive mounted locally after the 6 PM freeze?\n[18:14] @bilal.k: Yeah, read-only mount stays active on Lab Wing B machines for calibration scripts, USB writes should alert DLP though.\n[18:16] @daniyal.r: Got it, just checking.\n[19:48] @omar.h (Hardware): Heading home. Daniyal, you still at your desk?\n[19:53] @daniyal.r: Almost done, packing up in a few mins.\n[22:07] @sana.t: Hopped on VPN for JIRA-8821 regression suite on srv-qa-staging.\n[22:41] @sana.t: All 64 smoke tests green. Closing out ticket and logging off VPN. Night team.\n[08:19 next day] @it-sec-bot: Automated alert raised for ticket NX-IR-2026-1022 — see IT Security Note for details."
+  },
+  {
+    "doc_id": "DOC08",
+    "title": "Server Access & DLP Log (CSV Export)",
+    "type": "Server Access Log",
+    "date": "2026-10-22",
+    "content": "timestamp,username,emp_id,source_host,target_system,action,resource,bytes_transferred,status\n2026-10-22 17:02:11,ayesha.m,EMP-109,WS-MGR-02,srv-proto-01,READ,/PROTO-X9/docs/release-notes.md,48200,OK\n2026-10-22 17:15:04,bilal.k,EMP-218,WS-DEV-07,srv-qa-staging,DEPLOY,build-448.img,312450110,OK\n2026-10-22 17:28:40,drehan,EMP-204,LAB-WS-14,srv-proto-01,READ,/PROTO-X9/sensors/thermal-cal.csv,198400,OK\n2026-10-22 17:44:19,stariq,EMP-311,WS-QA-04,srv-qa-staging,READ,/qa/suites/ui-latency.json,92100,OK\n2026-10-22 17:58:02,omar.h,EMP-225,LAB-WS-11,srv-proto-01,READ,/PROTO-X9/pcb/rev3-bom.xlsx,310200,OK\n2026-10-22 18:04:55,stariq,EMP-311,WS-QA-04,srv-qa-staging,LOGOUT,session-end,0,OK\n2026-10-22 18:19:33,bilal.k,EMP-218,WS-DEV-07,srv-qa-staging,READ,/logs/build-448.log,54120,OK\n2026-10-22 18:31:08,drehan,EMP-204,LAB-WS-14,srv-proto-01,LOGOUT,session-end,0,OK\n2026-10-22 19:01:00,svc-backup,SYSTEM,BACKUP-01,srv-proto-01,SNAPSHOT,/PROTO-X9/daily,0,OK\n2026-10-22 19:14:22,omar.h,EMP-225,LAB-WS-11,srv-proto-01,READ,/PROTO-X9/pcb/notes.txt,12400,OK\n2026-10-22 19:45:10,omar.h,EMP-225,LAB-WS-11,srv-proto-01,LOGOUT,session-end,0,OK\n2026-10-22 20:00:00,svc-monitor,SYSTEM,MON-01,srv-qa-staging,HEALTHCHECK,/status,1200,OK\n2026-10-22 20:30:00,svc-monitor,SYSTEM,MON-01,srv-proto-01,HEALTHCHECK,/status,1180,OK\n2026-10-22 21:00:00,svc-monitor,SYSTEM,MON-01,srv-proto-01,HEALTHCHECK,/status,1190,OK\n2026-10-22 21:30:00,svc-monitor,SYSTEM,MON-01,srv-qa-staging,HEALTHCHECK,/status,1210,OK\n2026-10-22 21:52:09,drehan,EMP-204,LAB-WS-14,srv-proto-01,LOGIN,ssh-session-start,0,OK\n2026-10-22 21:54:38,drehan,EMP-204,LAB-WS-14,srv-proto-01,LIST,/PROTO-X9/release-v4,4200,OK\n2026-10-22 21:58:12,drehan,EMP-204,LAB-WS-14,srv-proto-01,ARCHIVE_CREATE,NX-V4-Prototype.tar.gz,4820411904,OK\n2026-10-22 22:05:17,stariq,EMP-311,VPN-REMOTE-09,srv-qa-staging,LOGIN,vpn-session-JIRA-8821,0,OK\n2026-10-22 22:08:44,stariq,EMP-311,VPN-REMOTE-09,srv-qa-staging,RUN_TEST,smoke-suite-64,615400,OK\n2026-10-22 22:15:03,drehan,EMP-204,LAB-WS-14,USB_VID_0781_PID_5591,USB_WRITE,NX-V4-Prototype.tar.gz,4820411904,ALERT_DLP\n2026-10-22 22:18:27,drehan,EMP-204,LAB-WS-14,srv-proto-01,DELETE_TEMP,NX-V4-Prototype.tar.gz,0,OK\n2026-10-22 22:21:05,drehan,EMP-204,LAB-WS-14,srv-proto-01,LOGOUT,session-end,0,OK\n2026-10-22 22:26:14,stariq,EMP-311,VPN-REMOTE-09,srv-qa-staging,UPLOAD_REPORT,JIRA-8821-results.json,184220,OK\n2026-10-22 22:30:00,svc-monitor,SYSTEM,MON-01,srv-proto-01,HEALTHCHECK,/status,1200,OK\n2026-10-22 22:42:18,stariq,EMP-311,VPN-REMOTE-09,srv-qa-staging,LOGOUT,vpn-session-end,0,OK\n2026-10-22 23:00:00,svc-backup,SYSTEM,BACKUP-01,srv-qa-staging,SNAPSHOT,/qa/daily,0,OK\n2026-10-22 23:30:00,svc-monitor,SYSTEM,MON-01,srv-proto-01,HEALTHCHECK,/status,1195,OK"
+  },
+  {
+    "doc_id": "DOC09",
+    "title": "Physical Badge-Entry Log (CSV Export)",
+    "type": "Badge-Entry Log",
+    "date": "2026-10-22",
+    "content": "timestamp,emp_id,employee_name,door_id,door_name,direction,credential_type,result\n2026-10-22 08:52:14,EMP-412,Nadia Kamal,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 09:01:08,EMP-311,Sana Tariq,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 09:14:51,EMP-204,Daniyal Rehan,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 09:20:33,EMP-109,Ayesha Mahmood,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 09:31:19,EMP-218,Bilal Khan,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 09:42:05,EMP-225,Omar Hassan,DR-04,Lab Wing B Inner Door,ENTRY,RFID,GRANTED\n2026-10-22 12:34:11,EMP-204,Daniyal Rehan,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 13:08:42,EMP-204,Daniyal Rehan,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 16:00:05,EMP-502,Farhan Siddiqui,DR-01,Main Lobby Turnstile,ENTRY,RFID,GRANTED\n2026-10-22 17:48:19,EMP-412,Nadia Kamal,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 18:15:29,EMP-311,Sana Tariq,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 18:24:10,EMP-218,Bilal Khan,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 18:40:02,EMP-109,Ayesha Mahmood,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 19:49:44,EMP-225,Omar Hassan,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED\n2026-10-22 21:40:12,EMP-204,Daniyal Rehan,DR-02,East Side Staff Door,ENTRY,RFID,GRANTED\n2026-10-22 21:42:37,EMP-204,Daniyal Rehan,DR-04,Lab Wing B Inner Door,ENTRY,RFID,GRANTED\n2026-10-22 22:28:51,EMP-204,Daniyal Rehan,DR-04,Lab Wing B Inner Door,EXIT,RFID,GRANTED\n2026-10-22 22:30:18,EMP-204,Daniyal Rehan,DR-03,North Exit Corridor,EXIT,RFID,GRANTED\n2026-10-23 00:02:11,EMP-502,Farhan Siddiqui,DR-01,Main Lobby Turnstile,EXIT,RFID,GRANTED"
+  },
+  {
+    "doc_id": "DOC10",
+    "title": "CCTV Footage Summary: October 22 Evening",
+    "type": "CCTV Summary",
+    "date": "2026-10-23",
+    "content": "Prepared by: Zainab Raza, Physical Security Analyst. Cameras reviewed: Main Lobby (N-01), North Exit Corridor (N-02), East Side Staff Door (E-04), and Lab Wing B Hallway (L-03). Time sync verified against building NTP server (drift under 2 seconds).\n\n19:40 to 20:30 window: Camera N-01 confirms Omar Hassan exited at 19:49. Camera N-01 and Camera N-02 show NO exit matching Daniyal Rehan at 8:00 PM (20:00).\n\n21:35 to 21:50 window: At 9:40 PM (21:40:15), Camera E-04 captured an individual wearing a charcoal jacket and carrying a dark messenger bag entering through the East Side Staff Door immediately after a valid badge swipe. At 21:42:40, Camera L-03 shows the same individual walking into Lab Wing B toward the row housing LAB-WS-14. Due to corridor glare, facial resolution on E-04 is moderate.\n\n22:25 to 22:35 window: At 10:30 PM (22:30:18), Camera N-02 (North Exit Corridor) recorded an individual wearing the same charcoal jacket and dark messenger bag exiting the building. Frame analysis matches the physical profile and attire of Daniyal Rehan from his 09:14 AM lobby arrival clip on Camera N-01. No other employee was observed inside Lab Wing B after 19:49."
+  },
+  {
+    "doc_id": "DOC11",
+    "title": "HR Memo: Employee Status & Access Review",
+    "type": "HR Memo",
+    "date": "2026-10-23",
+    "content": "To: Internal Review Board. From: Kamran Malik, Human Resources Director. Subject: Personnel Context for Case NX-IR-2026-1022.\n\nPer committee request, HR reviewed standard employment files for the individuals referenced in the October 22 incident report:\n\nDaniyal Rehan (EMP-204), Senior Systems Engineer: Employed at Nexora Labs since March 2022. On October 9, 2026, Daniyal submitted a two-week resignation notice citing a new engineering role at a competing robotics firm, with a final working day scheduled for October 23, 2026. His offboarding access revocation was scheduled by IT for 18:00 on October 23.\n\nSana Tariq (EMP-311), QA Lead: Employed since January 2021 in good standing. No resignation notice, disciplinary warnings, or policy violations on file. Sana is approved for after-hours remote staging QA access when signed off by her manager.\n\nFarhan Siddiqui (EMP-502), Evening Security Desk Officer: Contracted through CivicGuard Services since 2024 with clean attendance records. No personal financial information or private contact records are included in this memo."
+  },
+  {
+    "doc_id": "DOC12",
+    "title": "IT Security Technical Note: DLP & Endpoint Review",
+    "type": "IT Security Note",
+    "date": "2026-10-23",
+    "content": "Author: Hamza Gillani, Senior Security Engineer. Subject: Technical Correlation of LAB-WS-14 and VPN-REMOTE-09.\n\nEndpoint audit on LAB-WS-14 confirms Windows/Linux kernel USB mass-storage mount event at 22:14:11 on October 22 for an unregistered flash drive (hardware identifier USB_VID_0781_PID_5591, 64 GB class). Between 22:15:03 and 22:17:49, 4.82 GB of data matching NX-V4-Prototype.tar.gz was written to the removable volume. The drive was safely unmounted at 22:18:02 and the temporary archive on srv-proto-01 was deleted at 22:18:27. Login authentication originated locally at the physical console using active credentials for drehan (EMP-204); no remote desktop or SSH forwarding session was active on LAB-WS-14.\n\nSeparate review of Sana Tariq's late session (VPN-REMOTE-09) confirms it terminated strictly on srv-qa-staging, authenticated via hardware MFA token, ran the JIRA-8821 automated test script, and never requested DNS resolution or SSH access to srv-proto-01. No removable USB events occurred on Sana's company-issued laptop. External network indicators and post-exit movements remain outside IT visibility."
+  },
+  {
+    "doc_id": "DOC13",
+    "title": "Corporate Expense & Transaction Note: P-Card Ledger",
+    "type": "Expense Note",
+    "date": "2026-10-23",
+    "content": "Source: Nexora Labs Finance Expense Ledger (Corporate Purchasing Cards Only). Prepared by: Mehwish Akram, Accounts Payable.\n\nRoutine review of October corporate card receipts flagged one non-approved peripheral purchase prior to the October 22 incident:\n\nTransaction ID: TXN-88412 | Date: 2026-10-21 13:22 | Cardholder: Daniyal Rehan (EMP-204) | Merchant: TechMart Retail Supplies | Item: SanDisk Ultra 64GB USB 3.0 Flash Drive (Model VID_0781_PID_5591 series) | Amount: PKR 4,850 | Approval Status: Pending / No IT requisition attached.\n\nNote: Hardware vendor series code on this receipt matches the vendor/product family class recorded by endpoint DLP on LAB-WS-14 (DOC12), though serial-number verification cannot be completed without physical recovery of the flash drive itself. No other unusual corporate card transactions were logged between October 18 and October 23 for EMP-204, EMP-311, EMP-109, or EMP-502. This ledger covers Nexora Labs corporate purchasing cards only."
+  },
+  {
+    "doc_id": "DOC14",
+    "title": "Change Management & QA Ticket Summary (JIRA-8821)",
+    "type": "IT Ticket Record",
+    "date": "2026-10-22",
+    "content": "Ticket ID: JIRA-8821 | Project: NX-V4-Release-QA | Status: Closed — Verified Pass.\n\nSummary: Overnight regression smoke test on staging build-448 (srv-qa-staging) prior to Friday partner demonstration.\n\nAssignee: Sana Tariq (EMP-311). Approver: Ayesha Mahmood (EMP-109), approved 2026-10-22 16:40. Scheduled Execution Window: 2026-10-22 22:00 to 23:00 via corporate VPN.\n\nExecution History:\n- 22:05:17 — VPN session established from VPN-REMOTE-09.\n- 22:08:44 — Automated suite smoke-suite-64 started on srv-qa-staging (64 test cases).\n- 22:26:14 — Artifact JIRA-8821-results.json (184 KB) uploaded to ticket: 64 passed, 0 failed.\n- 22:42:18 — VPN session closed cleanly.\n\nRepository Scope Check: Ticket JIRA-8821 requires access only to srv-qa-staging and contains no references to PROTO-X9, srv-proto-01, or NX-V4-Prototype.tar.gz. Automated audit flags: NONE."
+  }
+]

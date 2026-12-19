@@ -1,5 +1,18 @@
 import { useMemo, useState } from "react";
-import { FileText, Search, X } from "lucide-react";
+import {
+  Briefcase,
+  CheckSquare,
+  Database,
+  FileText,
+  KeyRound,
+  Mail,
+  MessageSquare,
+  Receipt,
+  Search,
+  Shield,
+  Video,
+  X,
+} from "lucide-react";
 import type { CaseDocument } from "../types";
 
 interface DocumentListPanelProps {
@@ -9,7 +22,23 @@ interface DocumentListPanelProps {
   totalChunks: number;
   citedDocCounts: Map<string, number>;
   activeDocId: string | null;
+  loading?: boolean;
   onSelectDocument: (doc: CaseDocument) => void;
+}
+
+function getDocumentIcon(type: string) {
+  const lower = type.toLowerCase();
+  if (lower.includes("email")) return Mail;
+  if (lower.includes("chat")) return MessageSquare;
+  if (lower.includes("server access log")) return Database;
+  if (lower.includes("badge")) return KeyRound;
+  if (lower.includes("cctv")) return Video;
+  if (lower.includes("hr memo")) return Briefcase;
+  if (lower.includes("it security")) return Shield;
+  if (lower.includes("expense") || lower.includes("transaction")) return Receipt;
+  if (lower.includes("ticket")) return CheckSquare;
+  if (lower.includes("witness")) return MessageSquare;
+  return FileText;
 }
 
 export function DocumentListPanel({
@@ -19,6 +48,7 @@ export function DocumentListPanel({
   totalChunks,
   citedDocCounts,
   activeDocId,
+  loading = false,
   onSelectDocument,
 }: DocumentListPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -40,7 +70,7 @@ export function DocumentListPanel({
   return (
     <aside
       aria-label="Case documents"
-      className="flex h-full min-h-0 flex-col bg-paper"
+      className="glow-surface flex h-full min-h-0 flex-col"
     >
       <div className="border-b border-hairline px-4 py-3.5">
         <div className="flex items-baseline justify-between gap-2">
@@ -51,52 +81,66 @@ export function DocumentListPanel({
             {documents.length} files · {totalChunks} chunks
           </span>
         </div>
-        <p className="mt-1 truncate text-xs text-ink-muted">
+        <p className="mt-1 truncate text-[12px] text-ink-muted">
           {caseId} · {caseTitle}
         </p>
 
         <div className="relative mt-3">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
             aria-hidden="true"
           />
           <input
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Filter exhibits..."
-            aria-label="Filter case documents"
-            className="w-full rounded-md border border-hairline bg-canvas py-2 pl-8 pr-8 text-[13px] text-ink placeholder:text-ink-muted focus:border-navy focus:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/20"
+            placeholder="Search exhibits, types..."
+            aria-label="Search case documents"
+            className="min-h-[44px] w-full rounded-md border border-hairline bg-canvas pl-9 pr-10 text-[13.5px] text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/30"
           />
           {searchTerm && (
             <button
               type="button"
               onClick={() => setSearchTerm("")}
               aria-label="Clear filter"
-              className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-ink-muted hover:text-ink"
+              className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
 
-      <div className="scroll-pane flex-1 overflow-y-auto divide-y divide-hairline/80">
-        {filtered.length === 0 ? (
-          <div className="px-4 py-10 text-center">
-            <p className="text-[13px] text-ink-secondary">
+      <div className="scroll-pane flex-1 overflow-y-auto divide-y divide-hairline/70">
+        {loading ? (
+          <div className="space-y-3 p-4" aria-label="Loading case documents">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="animate-pulse space-y-2 rounded-md border border-hairline/70 bg-elevated/40 p-3"
+              >
+                <div className="h-3 w-24 rounded bg-hairline" />
+                <div className="h-4 w-4/5 rounded bg-hairline" />
+                <div className="h-3 w-full rounded bg-hairline/60" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="px-4 py-12 text-center">
+            <p className="text-[14px] text-ink-secondary">
               No exhibits match &ldquo;{searchTerm}&rdquo;.
             </p>
             <button
               type="button"
               onClick={() => setSearchTerm("")}
-              className="mt-2 text-xs font-medium text-navy underline-offset-2 hover:underline"
+              className="mt-3 min-h-[44px] rounded-md border border-hairline px-4 text-[13px] font-medium text-amber hover:border-amber hover:bg-elevated"
             >
               Clear search
             </button>
           </div>
         ) : (
           filtered.map((doc) => {
+            const Icon = getDocumentIcon(doc.type);
             const citedCount = citedDocCounts.get(doc.doc_id) ?? 0;
             const isActive = activeDocId === doc.doc_id;
             return (
@@ -104,42 +148,43 @@ export function DocumentListPanel({
                 key={doc.doc_id}
                 type="button"
                 onClick={() => onSelectDocument(doc)}
-                className={`group flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy ${
-                  isActive ? "bg-subtle/90" : "hover:bg-canvas"
+                className={`group flex min-h-[44px] w-full flex-col gap-1.5 px-4 py-3.5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber ${
+                  isActive ? "bg-elevated" : "hover:bg-elevated/60"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
                     {doc.doc_id} · {doc.exhibit_ref}
                   </span>
                   {citedCount > 0 && (
-                    <span className="font-mono text-[11px] font-semibold text-navy tabular-nums whitespace-nowrap shrink-0">
+                    <span className="font-mono text-[11px] font-semibold text-amber tabular-nums whitespace-nowrap shrink-0">
                       {citedCount} cited
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <FileText
-                    className="h-3.5 w-3.5 shrink-0 text-ink-muted group-hover:text-navy"
+                <div className="flex items-start gap-2.5">
+                  <Icon
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
+                      citedCount > 0
+                        ? "text-amber"
+                        : "text-ink-muted group-hover:text-amber"
+                    }`}
                     aria-hidden="true"
                   />
-                  <span className="font-serif text-[14.5px] font-medium leading-snug text-ink group-hover:text-navy">
+                  <span className="text-[14px] font-medium leading-snug text-ink group-hover:text-amber">
                     {doc.title}
                   </span>
                 </div>
 
-                <p className="line-clamp-2 text-[12px] leading-relaxed text-ink-secondary">
-                  {doc.summary}
-                </p>
-
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-ink-muted tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-1.5 pl-6 text-[11.5px] text-ink-muted tabular-nums">
                   <span>{doc.type}</span>
                   <span aria-hidden="true">·</span>
                   <span>{doc.date}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {doc.chunk_count} {doc.chunk_count === 1 ? "chunk" : "chunks"}
+                    {doc.chunk_count}{" "}
+                    {doc.chunk_count === 1 ? "chunk" : "chunks"}
                   </span>
                 </div>
               </button>

@@ -5,23 +5,10 @@ import { fileURLToPath } from "node:url";
 
 export interface CaseDocumentRaw {
   doc_id: string;
-  exhibit_ref: string;
   title: string;
   type: string;
   date: string;
-  author: string;
-  summary: string;
-  sections: string[];
-}
-
-export interface CaseFileRaw {
-  case_id: string;
-  case_title: string;
-  case_subtitle: string;
-  jurisdiction: string;
-  opened_date: string;
-  disclaimer: string;
-  documents: CaseDocumentRaw[];
+  content: string;
 }
 
 export interface DocumentChunk {
@@ -119,6 +106,16 @@ export const TOP_K = 5;
 export const DEFAULT_SIMILARITY_THRESHOLD = 0.55;
 export const ABSTAIN_MESSAGE = "Insufficient evidence in the case file.";
 
+const CASE_METADATA = {
+  case_id: "NX-IR-2026-1022",
+  case_title: "Nexora Labs Prototype File Theft",
+  case_subtitle:
+    "Internal review concerning the unauthorized export of NX-V4-Prototype.tar.gz from Lab Workstation LAB-WS-14 on October 22, 2026.",
+  jurisdiction: "Fictional Internal Review",
+  opened_date: "2026-10-23",
+  disclaimer: "Fictional data. AI output is a lead, not proof.",
+};
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, "..", "data");
@@ -145,27 +142,114 @@ function createAiClient(): GoogleGenAI {
   });
 }
 
+function isCsvDocument(type: string, content: string): boolean {
+  const lowerType = type.toLowerCase();
+  if (lowerType.includes("access log") || lowerType.includes("badge-entry log")) {
+    return true;
+  }
+  const lines = content.split("\n").filter((l) => l.trim().length > 0);
+  if (lines.length >= 10 && lines[0].includes(",") && lines[1].includes(",")) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Splits a document's content cleanly into searchable chunks while preserving
+ * exact original substrings for verbatim quote verification.
+ */
+function chunkDocumentContent(doc: CaseDocumentRaw): string[] {
+  const trimmed = doc.content.trim();
+  if (!trimmed) return [];
+
+  if (isCsvDocument(doc.type, trimmed)) {
+    const lines = trimmed.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length <= 1) return [trimmed];
+    const header = lines[0];
+    const rows = lines.slice(1);
+    const rowsPerChunk = 10;
+    const chunks: string[] = [];
+    for (let i = 0; i < rows.length; i += rowsPerChunk) {
+      const slice = rows.slice(i, i + rowsPerChunk);
+      chunks.push([header, ...slice].join("\n"));
+    }
+    return chunks;
+  }
+
+  const paragraphs = trimmed
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0 && p !== "---");
+
+  if (paragraphs.length === 0) return [trimmed];
+
+  // Keep 150-250 word narrative exhibits cohesive so top-5 retrieval surfaces distinct sources
+  const chunks: string[] = [];
+  let buffer = "";
+  const maxWords = 260;
+
+  for (const para of paragraphs) {
+    const bufferWords = buffer ? buffer.split(/\s+/).length : 0;
+    const paraWords = para.split(/\s+/).length;
+
+    if (!buffer) {
+      buffer = para;
+    } else if (bufferWords + paraWords <= maxWords) {
+      buffer = `${buffer}\n\n${para}`;
+    } else {
+      chunks.push(buffer);
+      buffer = para;
+    }
+  }
+  if (buffer) {
+    chunks.push(buffer);
+  }
+  return chunks;
+}
+
+function deriveSummary(doc: CaseDocumentRaw): string {
+  if (isCsvDocument(doc.type, doc.content)) {
+    const rows = doc.content.trim().split("\n").filter(Boolean).length - 1;
+    return `Structured CSV-style ${doc.type.toLowerCase()} containing ${Math.max(rows, 0)} timestamped records from ${doc.date}.`;
+  }
+  const firstSentenceMatch = doc.content.replace(/\s+/g, " ").match(/[^.!?]+[.!?]/);
+  const candidate = firstSentenceMatch ? firstSentenceMatch[0].trim() : doc.content.slice(0, 140).trim();
+  return candidate.length > 155 ? `${candidate.slice(0, 152)}...` : candidate;
+}
+
+function deriveSourceLabel(doc: CaseDocumentRaw): string {
+  const authorMatch = doc.content.match(
+    /(?:Prepared by|Author|Conducted by|Source|Assignee|From):\s*([^.\n]+)/i
+  );
+  if (authorMatch && authorMatch[1]) {
+    return authorMatch[1].trim();
+  }
+  return "Nexora Labs Archive";
+}
+
 function loadAndChunkCase(): { payload: CasePayload; chunks: DocumentChunk[] } {
   if (cachedCase) {
     return { payload: cachedCase, chunks: cachedChunks };
   }
 
   const rawText = fs.readFileSync(CASE_FILE_PATH, "utf-8");
-  const raw: CaseFileRaw = JSON.parse(rawText);
+  const rawDocs: CaseDocumentRaw[] = JSON.parse(rawText);
 
   const chunks: DocumentChunk[] = [];
-  const documents: IndexedCaseDocument[] = raw.documents.map((doc) => {
-    const docChunks: DocumentChunk[] = doc.sections.map((section, idx) => {
-      const chunkNumber = String(idx + 1).padStart(2, "0");
+  const documents: IndexedCaseDocument[] = rawDocs.map((doc, idx) => {
+    const exhibitRef = `Exhibit ${String(idx + 1).padStart(2, "0")}`;
+    const sections = chunkDocumentContent(doc);
+    const docChunks: DocumentChunk[] = sections.map((section, sectionIdx) => {
+      const chunkNumber = String(sectionIdx + 1).padStart(2, "0");
       const chunk: DocumentChunk = {
         chunk_id: `${doc.doc_id}-C${chunkNumber}`,
         doc_id: doc.doc_id,
-        exhibit_ref: doc.exhibit_ref,
+        exhibit_ref: exhibitRef,
         doc_title: doc.title,
         doc_type: doc.type,
         doc_date: doc.date,
-        section_index: idx + 1,
-        text: section.trim(),
+        section_index: sectionIdx + 1,
+        text: section,
       };
       chunks.push(chunk);
       return chunk;
@@ -173,12 +257,12 @@ function loadAndChunkCase(): { payload: CasePayload; chunks: DocumentChunk[] } {
 
     return {
       doc_id: doc.doc_id,
-      exhibit_ref: doc.exhibit_ref,
+      exhibit_ref: exhibitRef,
       title: doc.title,
       type: doc.type,
       date: doc.date,
-      author: doc.author,
-      summary: doc.summary,
+      author: deriveSourceLabel(doc),
+      summary: deriveSummary(doc),
       chunk_count: docChunks.length,
       chunks: docChunks,
     };
@@ -186,12 +270,12 @@ function loadAndChunkCase(): { payload: CasePayload; chunks: DocumentChunk[] } {
 
   cachedChunks = chunks;
   cachedCase = {
-    case_id: raw.case_id,
-    case_title: raw.case_title,
-    case_subtitle: raw.case_subtitle,
-    jurisdiction: raw.jurisdiction,
-    opened_date: raw.opened_date,
-    disclaimer: raw.disclaimer,
+    case_id: CASE_METADATA.case_id,
+    case_title: CASE_METADATA.case_title,
+    case_subtitle: CASE_METADATA.case_subtitle,
+    jurisdiction: CASE_METADATA.jurisdiction,
+    opened_date: CASE_METADATA.opened_date,
+    disclaimer: CASE_METADATA.disclaimer,
     embedding_model: EMBEDDING_MODEL,
     generation_model: GENERATION_MODEL,
     default_threshold: DEFAULT_SIMILARITY_THRESHOLD,
@@ -302,8 +386,7 @@ async function ensureChunkEmbeddings(ai: GoogleGenAI): Promise<Map<string, numbe
         const index = cursor;
         cursor += 1;
         const chunk = chunks[index];
-        // Embed chunk text prefixed with doc title/exhibit context for stronger semantic recall
-        const textToEmbed = `${chunk.doc_title} (${chunk.exhibit_ref}, ${chunk.doc_date}): ${chunk.text}`;
+        const textToEmbed = `${chunk.doc_title} (${chunk.doc_type}, ${chunk.doc_date}): ${chunk.text}`;
         const vector = await embedSingleText(ai, textToEmbed);
         map.set(chunk.chunk_id, vector);
       }
@@ -347,7 +430,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 /**
  * Finds the exact verbatim quote inside chunkText while tolerating only
  * whitespace run differences (spaces/newlines/tabs) and returns the original
- * [start, end) character span in chunkText for exact safe React highlighting.
+ * [start, end) character span in chunkText for safe React highlighting.
  */
 function findVerbatimQuoteSpan(
   chunkText: string,
@@ -358,13 +441,11 @@ function findVerbatimQuoteSpan(
     return null;
   }
 
-  // Fast path: direct character-for-character match
   const directIdx = chunkText.indexOf(trimmed);
   if (directIdx !== -1) {
     return { start: directIdx, end: directIdx + trimmed.length };
   }
 
-  // Normalize consecutive whitespace while mapping every normalized char back to source index
   let normChunk = "";
   const indexMap: number[] = [];
   let inWhitespace = false;
@@ -401,28 +482,28 @@ const RESPONSE_SCHEMA = {
     sufficient_evidence: {
       type: "boolean",
       description:
-        "True only if the provided case file chunks directly and sufficiently answer the question without speculation.",
+        "True only if the provided excerpts contain enough information to answer the question directly without outside knowledge.",
     },
     answer: {
       type: "string",
       description:
-        "Clear, neutral, evidence-bound summary answering the question strictly from the retrieved chunks. If sufficient_evidence is false, briefly state what evidence is missing.",
+        "Evidence-only answer describing what the documents say. Never state that someone is guilty. If sufficient_evidence is false, answer exactly 'Insufficient evidence in the case file.'",
     },
     citations: {
       type: "array",
       description:
-        "List of verbatim citations supporting every factual claim in the answer.",
+        "Every claim must have a citation with chunk_id and an exact verbatim quote copied from that chunk (under 25 words).",
       items: {
         type: "object",
         properties: {
           chunk_id: {
             type: "string",
-            description: "Exact chunk_id from the retrieved context (e.g. DOC-02-C02).",
+            description: "Exact chunk_id from the retrieved excerpts (e.g. DOC09-C02).",
           },
           quote: {
             type: "string",
             description:
-              "Exact verbatim contiguous substring copied character-for-character from that chunk's text.",
+              "Exact verbatim contiguous substring copied from that chunk, strictly under 25 words.",
           },
         },
         required: ["chunk_id", "quote"],
@@ -431,26 +512,27 @@ const RESPONSE_SCHEMA = {
     conflicts: {
       type: "array",
       description:
-        "Any explicit contradictions or discrepancies found between retrieved chunks (empty array if none).",
+        "If excerpts contradict each other, report both versions neutrally and do not pick a side (empty array if none).",
       items: { type: "string" },
     },
     confidence: {
       type: "string",
       enum: ["high", "medium", "low"],
-      description: "Confidence level grounded strictly in the retrieved evidence.",
+      description: "Confidence grounded strictly in the retrieved excerpts.",
     },
   },
   required: ["sufficient_evidence", "answer", "citations", "conflicts", "confidence"],
 };
 
 const SYSTEM_INSTRUCTION = [
-  "You are ForensicQuery, a strict evidence-grounded case-file analyst.",
-  "Use ONLY the 5 retrieved case file chunks provided in the user prompt. Do not use outside knowledge, invent facts, or speculate.",
-  "Every factual claim in your answer must be supported by a citation in the citations array containing the exact chunk_id and a verbatim, character-for-character contiguous quote copied directly from that chunk's text (do not paraphrase, do not use ellipses '...', do not modify punctuation or capitalization).",
-  "Carefully compare statements across different documents. Whenever two chunks contradict each other (e.g. times, locations, lock states, IT tickets vs verbal claims), explicitly list each conflict in the conflicts array and cite both sides.",
-  "If the retrieved chunks do NOT contain enough direct information to answer the question reliably, set sufficient_evidence to false, set confidence to 'low', leave citations empty or include only directly relevant partial quotes, and concisely explain what is missing from the record.",
-  "Remind nothing of policy or disclaimers inside the answer text; return strictly valid JSON matching the schema.",
-].join(" ");
+  "You are ForensicQuery, an assistant that answers questions ONLY from the provided case-file excerpts. Rules:",
+  "1. Use only the excerpts given. Never use outside knowledge.",
+  "2. If the excerpts do not contain enough information, set sufficient_evidence to false and answer \"Insufficient evidence in the case file.\"",
+  "3. Every claim must have a citation with chunk_id and an EXACT quote copied from that chunk (under 25 words).",
+  "4. If excerpts contradict each other, report both versions in conflicts and do not pick a side.",
+  "5. Never state that someone is guilty. Describe only what the documents say.",
+  "6. Output valid JSON matching the schema, nothing else.",
+].join("\n");
 
 function buildSafeId(): string {
   return `q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -467,14 +549,9 @@ export async function runForensicQuery(
       : DEFAULT_SIMILARITY_THRESHOLD;
 
   const ai = createAiClient();
-
-  // 1. Ensure all case document chunks are embedded via gemini-embedding-2
   const chunkEmbeddings = await ensureChunkEmbeddings(ai);
-
-  // 2. Embed the user's question
   const queryVector = await embedSingleText(ai, question);
 
-  // 3. Score by cosine similarity and take top 5
   const scored = chunks
     .map((chunk) => {
       const vec = chunkEmbeddings.get(chunk.chunk_id);
@@ -491,7 +568,6 @@ export async function runForensicQuery(
   const topSimilarity = scored.length > 0 ? scored[0].similarity : 0;
   const timestamp = new Date().toISOString();
 
-  // 4. Abstain immediately if top cosine similarity falls below threshold
   if (topSimilarity < threshold) {
     return {
       query_id: buildSafeId(),
@@ -504,7 +580,7 @@ export async function runForensicQuery(
       abstain_reason: "low_similarity",
       verification_status: "abstained",
       answer: ABSTAIN_MESSAGE,
-      model_note: `Highest cosine similarity (${topSimilarity.toFixed(3)}) is below the retrieval threshold (${threshold.toFixed(2)}). Generation was skipped to prevent unsupported speculation.`,
+      model_note: `Highest cosine similarity (${topSimilarity.toFixed(3)}) is below the threshold (${threshold.toFixed(2)}). Generation was skipped.`,
       citations: [],
       conflicts: [],
       confidence: "low",
@@ -516,15 +592,14 @@ export async function runForensicQuery(
     };
   }
 
-  // 5. Call Gemini via Interactions API with strict JSON schema
   const contextBlocks = scored
     .map(
       (c) =>
-        `[chunk_id: ${c.chunk_id} | doc: ${c.doc_title} (${c.exhibit_ref}, ${c.doc_date}) | similarity: ${c.similarity.toFixed(3)}]\n${c.text}`
+        `[chunk_id: ${c.chunk_id} | doc: ${c.doc_title} (${c.doc_type}, ${c.doc_date}) | similarity: ${c.similarity.toFixed(3)}]\n${c.text}`
     )
     .join("\n\n---\n\n");
 
-  const prompt = `QUESTION:\n${question}\n\nRETRIEVED CASE FILE CHUNKS (TOP ${scored.length}):\n\n${contextBlocks}\n\nRespond strictly using the JSON schema.`;
+  const prompt = `QUESTION:\n${question}\n\nCASE-FILE EXCERPTS (TOP ${scored.length}):\n\n${contextBlocks}\n\nOutput valid JSON matching the schema, nothing else.`;
 
   const interaction = await withRetry(() =>
     ai.interactions.create({
@@ -557,7 +632,6 @@ export async function runForensicQuery(
     chunkMap.set(ch.chunk_id, ch);
   }
 
-  // 6. Verify every citation quote exists verbatim in its referenced chunk
   const verifiedCitations: VerifiedCitation[] = (
     Array.isArray(parsed.citations) ? parsed.citations : []
   ).map((cit) => {
@@ -625,7 +699,6 @@ export async function runForensicQuery(
 
   const sufficientEvidence = Boolean(parsed.sufficient_evidence);
 
-  // 7. Apply abstain rule when sufficient_evidence is false
   if (!sufficientEvidence) {
     return {
       query_id: buildSafeId(),
@@ -639,9 +712,11 @@ export async function runForensicQuery(
       verification_status: "abstained",
       answer: ABSTAIN_MESSAGE,
       model_note:
-        typeof parsed.answer === "string" && parsed.answer.trim().length > 0
+        typeof parsed.answer === "string" &&
+        parsed.answer.trim().length > 0 &&
+        parsed.answer.trim() !== ABSTAIN_MESSAGE
           ? parsed.answer.trim()
-          : undefined,
+          : "The retrieved excerpts do not contain enough information to answer this question.",
       citations: verifiedCitations,
       conflicts,
       confidence,
@@ -653,7 +728,6 @@ export async function runForensicQuery(
     };
   }
 
-  // 8. Mark "unverified" if any quote fails verification OR zero citations were supplied
   const allVerified =
     verifiedCitations.length > 0 && verifiedCitations.every((c) => c.verified);
 

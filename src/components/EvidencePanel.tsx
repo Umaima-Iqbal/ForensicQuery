@@ -1,95 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   FileSearch,
-  ShieldX,
 } from "lucide-react";
 import type {
   QueryResultPayload,
   RetrievedChunk,
   VerifiedCitation,
 } from "../types";
+import {
+  CsvLogTable,
+  HighlightedText,
+  isCsvLogChunk,
+} from "./CsvLogTable";
 
 interface EvidencePanelProps {
   activeResult: QueryResultPayload | null;
   focusedChunkId: string | null;
   onFocusConsumed: () => void;
   onOpenDocumentChunk: (docId: string, chunkId: string, quote?: string) => void;
-}
-
-interface TextSegment {
-  text: string;
-  highlighted: boolean;
-}
-
-function splitTextBySpans(
-  text: string,
-  spans: Array<{ start: number; end: number }>
-): TextSegment[] {
-  if (spans.length === 0) {
-    return [{ text, highlighted: false }];
-  }
-
-  const valid = spans
-    .filter((s) => s.start >= 0 && s.end > s.start && s.end <= text.length)
-    .sort((a, b) => a.start - b.start);
-
-  if (valid.length === 0) {
-    return [{ text, highlighted: false }];
-  }
-
-  // Merge overlapping spans so React never duplicates substrings
-  const merged: Array<{ start: number; end: number }> = [valid[0]];
-  for (let i = 1; i < valid.length; i++) {
-    const prev = merged[merged.length - 1];
-    const curr = valid[i];
-    if (curr.start <= prev.end) {
-      prev.end = Math.max(prev.end, curr.end);
-    } else {
-      merged.push(curr);
-    }
-  }
-
-  const segments: TextSegment[] = [];
-  let cursor = 0;
-  for (const span of merged) {
-    if (span.start > cursor) {
-      segments.push({ text: text.slice(cursor, span.start), highlighted: false });
-    }
-    segments.push({ text: text.slice(span.start, span.end), highlighted: true });
-    cursor = span.end;
-  }
-  if (cursor < text.length) {
-    segments.push({ text: text.slice(cursor), highlighted: false });
-  }
-  return segments;
-}
-
-function HighlightedText({
-  text,
-  spans,
-}: {
-  text: string;
-  spans: Array<{ start: number; end: number }>;
-}) {
-  const segments = splitTextBySpans(text, spans);
-  return (
-    <>
-      {segments.map((seg, idx) =>
-        seg.highlighted ? (
-          <mark
-            key={idx}
-            className="rounded-[2px] bg-highlight px-0.5 text-ink"
-          >
-            {seg.text}
-          </mark>
-        ) : (
-          <span key={idx}>{seg.text}</span>
-        )
-      )}
-    </>
-  );
 }
 
 export function EvidencePanel({
@@ -104,34 +35,27 @@ export function EvidencePanel({
 
   const citedCount = activeResult?.citations.length ?? 0;
 
-  // When a new result arrives with zero citations (e.g., low-similarity abstain), default to Top 5 tab
   useEffect(() => {
     if (!activeResult) return;
-    if (activeResult.citations.length === 0) {
-      setTab("retrieved");
-    } else {
-      setTab("cited");
-    }
+    setTab(activeResult.citations.length === 0 ? "retrieved" : "cited");
   }, [activeResult?.query_id]);
 
-  // Smoothly scroll and pulse targeted citation chunk
   useEffect(() => {
     if (!focusedChunkId || !activeResult) return;
     const isCited = activeResult.citations.some(
       (c) => c.chunk_id === focusedChunkId
     );
-    const targetTab = isCited ? "cited" : "retrieved";
-    setTab(targetTab);
+    setTab(isCited ? "cited" : "retrieved");
 
     const timer = window.setTimeout(() => {
       const el = itemRefs.current.get(focusedChunkId);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         setPulsingChunkId(focusedChunkId);
-        window.setTimeout(() => setPulsingChunkId(null), 950);
+        window.setTimeout(() => setPulsingChunkId(null), 1150);
       }
       onFocusConsumed();
-    }, 60);
+    }, 80);
 
     return () => window.clearTimeout(timer);
   }, [focusedChunkId, activeResult, onFocusConsumed]);
@@ -146,7 +70,6 @@ export function EvidencePanel({
     return map;
   }, [activeResult]);
 
-  // Group verified citation spans by chunk_id for clean Top 5 highlighting
   const verifiedSpansByChunk = useMemo(() => {
     const map = new Map<string, Array<{ start: number; end: number }>>();
     if (activeResult) {
@@ -165,7 +88,6 @@ export function EvidencePanel({
     return map;
   }, [activeResult]);
 
-  // Group citations by chunk_id preserving order for the Cited tab
   const citedGroups = useMemo(() => {
     if (!activeResult) return [];
     const groups: Array<{
@@ -191,10 +113,39 @@ export function EvidencePanel({
     return groups;
   }, [activeResult, retrievedById]);
 
+  const renderSimilarityBar = (similarity: number, threshold: number) => {
+    const pct = Math.max(4, Math.min(100, Math.round(similarity * 100)));
+    const passes = similarity >= threshold;
+    return (
+      <div className="mt-2.5">
+        <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+          <span className="text-ink-muted">Similarity score</span>
+          <span
+            className={`font-mono font-semibold ${
+              passes ? "text-amber" : "text-abstain"
+            }`}
+          >
+            {similarity.toFixed(3)} ({pct}%)
+          </span>
+        </div>
+        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-canvas">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              passes
+                ? "bg-gradient-to-r from-[#4338CA] to-[#0D9488]"
+                : "bg-abstain"
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    );
+  };
+
   return (
     <aside
       aria-label="Evidence panel"
-      className="flex h-full min-h-0 flex-col bg-paper"
+      className="glow-surface flex h-full min-h-0 flex-col"
     >
       <div className="border-b border-hairline px-4 py-3.5">
         <div className="flex items-baseline justify-between gap-2">
@@ -212,33 +163,33 @@ export function EvidencePanel({
         <div
           role="tablist"
           aria-label="Evidence view"
-          className="mt-3 grid grid-cols-2 gap-1 rounded-md bg-subtle p-1"
+          className="mt-3 grid grid-cols-2 gap-1 rounded-md border border-hairline bg-canvas p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={tab === "cited"}
             onClick={() => setTab("cited")}
-            className={`min-h-[34px] rounded-[5px] px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] rounded-[5px] px-2.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
               tab === "cited"
-                ? "bg-paper text-ink shadow-sm"
+                ? "bg-elevated text-amber"
                 : "text-ink-secondary hover:text-ink"
             }`}
           >
-            Cited excerpts ({citedCount})
+            Cited ({citedCount})
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === "retrieved"}
             onClick={() => setTab("retrieved")}
-            className={`min-h-[34px] rounded-[5px] px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] rounded-[5px] px-2.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
               tab === "retrieved"
-                ? "bg-paper text-ink shadow-sm"
+                ? "bg-elevated text-amber"
                 : "text-ink-secondary hover:text-ink"
             }`}
           >
-            Top 5 chunks ({activeResult?.retrieved_chunks.length ?? 0})
+            Top 5 ({activeResult?.retrieved_chunks.length ?? 0})
           </button>
         </div>
       </div>
@@ -247,32 +198,32 @@ export function EvidencePanel({
         {!activeResult ? (
           <div className="flex h-full flex-col items-center justify-center px-3 py-12 text-center">
             <FileSearch
-              className="h-7 w-7 text-ink-muted/70"
+              className="h-8 w-8 text-amber/70"
               aria-hidden="true"
             />
-            <p className="mt-3 font-serif text-[15px] font-medium text-ink">
-              Cited excerpts appear here
+            <p className="mt-3 font-serif text-[16px] font-medium text-ink">
+              Evidence inspector ready
             </p>
-            <p className="mt-1.5 max-w-[260px] text-[13px] leading-relaxed text-ink-muted">
-              Ask a question about the Mercer Gallery case file to view cosine
-              similarity matches and highlighted verbatim quotes.
+            <p className="mt-1.5 max-w-[270px] text-[13.5px] leading-relaxed text-ink-muted">
+              Ask a question to retrieve matching excerpts, similarity bars, and
+              highlighted verbatim quotes.
             </p>
           </div>
         ) : tab === "cited" ? (
           citedGroups.length === 0 ? (
-            <div className="rounded-lg border border-hairline bg-canvas px-4 py-6 text-center">
-              <p className="font-serif text-[15px] font-medium text-ink">
-                No citations in this response
+            <div className="rounded-lg border border-abstain-border bg-abstain-bg px-4 py-6 text-center">
+              <p className="font-serif text-[15.5px] font-medium text-ink">
+                No citations for this result
               </p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
                 {activeResult.abstained
-                  ? "The query abstained before generating citations. Switch to Top 5 chunks to inspect the closest passages retrieved from the file."
-                  : "No verbatim quotes were supplied to verify this answer."}
+                  ? "This query abstained due to insufficient evidence. View Top 5 to inspect the closest excerpts retrieved."
+                  : "No verbatim quotes were supplied."}
               </p>
               <button
                 type="button"
                 onClick={() => setTab("retrieved")}
-                className="mt-3 min-h-[38px] rounded-md border border-hairline bg-paper px-3.5 py-1.5 text-[12.5px] font-medium text-navy hover:bg-subtle"
+                className="mt-4 min-h-[44px] rounded-md border border-hairline bg-elevated px-4 text-[13px] font-medium text-amber hover:border-amber"
               >
                 Inspect top 5 chunks
               </button>
@@ -295,6 +246,8 @@ export function EvidencePanel({
                   }));
                 const unverifiedQuotes = citations.filter((c) => !c.verified);
                 const isPulsing = pulsingChunkId === group.chunk_id;
+                const isCsv =
+                  chunk && isCsvLogChunk(chunk.doc_type, chunk.text);
 
                 return (
                   <article
@@ -306,65 +259,80 @@ export function EvidencePanel({
                         itemRefs.current.delete(group.chunk_id);
                       }
                     }}
-                    className={`rounded-lg border bg-canvas/60 p-3.5 transition-colors ${
-                      allMatched ? "border-hairline" : "border-[#FCA5A5]"
-                    } ${isPulsing ? "evidence-focus-pulse border-navy" : ""}`}
+                    className={`rounded-lg border bg-elevated/75 p-4 transition-colors ${
+                      allMatched
+                        ? "border-hairline"
+                        : "border-unverified-border"
+                    } ${isPulsing ? "evidence-focus-pulse border-amber" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-mono text-ink-muted tabular-nums">
-                          <span className="font-semibold text-navy">
-                            {group.chunk_id}
-                          </span>
-                          {chunk && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{chunk.exhibit_ref}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>sim {chunk.similarity.toFixed(3)}</span>
-                            </>
-                          )}
-                        </div>
-                        <h3 className="mt-0.5 truncate text-[13px] font-semibold text-ink">
+                        <span className="font-mono text-[12px] font-semibold text-amber tabular-nums">
+                          {group.chunk_id}
+                        </span>
+                        <h3 className="mt-0.5 text-[13.5px] font-semibold leading-snug text-ink">
                           {chunk?.doc_title ?? "Unmatched chunk reference"}
                         </h3>
                       </div>
 
                       {allMatched ? (
-                        <span
-                          className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#166534] whitespace-nowrap"
-                          title="Quote verified verbatim inside chunk"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded border border-verified/45 bg-verified-bg px-2 py-0.5 text-[11px] font-semibold text-verified whitespace-nowrap">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           Verified
                         </span>
                       ) : (
-                        <span
-                          className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#991B1B] whitespace-nowrap"
-                          title="Quote could not be verified verbatim"
-                        >
-                          <ShieldX className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded border border-unverified/45 bg-unverified-bg px-2 py-0.5 text-[11px] font-semibold text-unverified whitespace-nowrap">
+                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                           Unverified
                         </span>
                       )}
                     </div>
 
+                    {chunk &&
+                      renderSimilarityBar(
+                        chunk.similarity,
+                        activeResult.threshold
+                      )}
+
+                    {/* Verbatim excerpt with exact quote highlighted in monospace */}
                     {chunk && (
-                      <div className="mt-2.5 font-serif text-[14px] leading-[1.68] text-ink">
-                        <HighlightedText text={chunk.text} spans={spans} />
+                      <div className="mt-3">
+                        {isCsv ? (
+                          <CsvLogTable text={chunk.text} spans={spans} />
+                        ) : (
+                          <div className="whitespace-pre-wrap break-words rounded-md border border-hairline bg-canvas p-3 text-[13.5px] leading-[1.68] text-ink-secondary">
+                            <HighlightedText text={chunk.text} spans={spans} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Quoted snippet list for quick scanning in monospace */}
+                    {citations.filter((c) => c.verified).length > 0 && (
+                      <div className="mt-2.5 space-y-1.5">
+                        {citations
+                          .filter((c) => c.verified)
+                          .map((q, i) => (
+                            <p
+                              key={i}
+                              className="rounded border border-amber/30 bg-amber/10 px-2.5 py-1.5 font-mono text-[11.5px] leading-relaxed text-ink"
+                            >
+                              &ldquo;{q.quote}&rdquo;
+                            </p>
+                          ))}
                       </div>
                     )}
 
                     {unverifiedQuotes.map((uq, i) => (
                       <div
                         key={i}
-                        className="mt-2.5 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12.5px] leading-relaxed text-[#7F1D1D]"
+                        className="mt-2.5 rounded-md border border-unverified-border bg-unverified-bg px-3 py-2 text-[12.5px] text-unverified"
                       >
                         <p className="font-semibold">
-                          Unverified quote ({uq.reason ?? "No exact match"})
+                          Quote could not be matched to source
                         </p>
                         {uq.quote && (
-                          <p className="mt-1 font-serif italic">
+                          <p className="mt-1 font-mono text-[11.5px] text-ink-secondary">
                             &ldquo;{uq.quote}&rdquo;
                           </p>
                         )}
@@ -372,8 +340,8 @@ export function EvidencePanel({
                     ))}
 
                     {chunk && (
-                      <div className="mt-3 flex items-center justify-between border-t border-hairline/80 pt-2">
-                        <span className="text-[11px] text-ink-muted tabular-nums">
+                      <div className="mt-3 flex items-center justify-between border-t border-hairline pt-2">
+                        <span className="text-[11.5px] text-ink-muted tabular-nums">
                           Rank #{chunk.rank} · {chunk.doc_date}
                         </span>
                         <button
@@ -385,7 +353,7 @@ export function EvidencePanel({
                               citations.find((c) => c.verified)?.quote
                             )
                           }
-                          className="flex items-center gap-1 text-[12px] font-medium text-navy underline-offset-2 hover:underline"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[12.5px] font-medium text-amber underline-offset-2 hover:underline"
                         >
                           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                           Open exhibit
@@ -398,12 +366,11 @@ export function EvidencePanel({
             </div>
           )
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {activeResult.retrieved_chunks.map((chunk) => {
-              const meetsThreshold = chunk.similarity >= activeResult.threshold;
               const spans = verifiedSpansByChunk.get(chunk.chunk_id) ?? [];
-              const pct = Math.max(0, Math.min(100, Math.round(chunk.similarity * 100)));
               const isPulsing = pulsingChunkId === chunk.chunk_id;
+              const isCsv = isCsvLogChunk(chunk.doc_type, chunk.text);
 
               return (
                 <article
@@ -415,65 +382,49 @@ export function EvidencePanel({
                       itemRefs.current.delete(chunk.chunk_id);
                     }
                   }}
-                  className={`rounded-lg border border-hairline bg-canvas/50 p-3.5 transition-colors ${
-                    isPulsing ? "evidence-focus-pulse border-navy" : ""
+                  className={`rounded-lg border border-hairline bg-elevated/70 p-4 transition-colors ${
+                    isPulsing ? "evidence-focus-pulse border-amber" : ""
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-ink-muted tabular-nums">
-                        <span className="font-semibold text-ink">#{chunk.rank}</span>
+                      <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[11.5px] text-ink-muted tabular-nums">
+                        <span className="text-ink">#{chunk.rank}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-navy">
+                        <span className="font-semibold text-amber">
                           {chunk.chunk_id}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{chunk.exhibit_ref}</span>
                       </div>
-                      <h3 className="mt-0.5 truncate text-[13px] font-semibold text-ink">
+                      <h3 className="mt-0.5 text-[13.5px] font-semibold leading-snug text-ink">
                         {chunk.doc_title}
                       </h3>
                     </div>
+                  </div>
 
-                    <div className="text-right shrink-0">
-                      <div
-                        className={`font-mono text-[12px] font-semibold tabular-nums ${
-                          meetsThreshold ? "text-navy" : "text-[#92400E]"
-                        }`}
-                      >
-                        {chunk.similarity.toFixed(3)}
+                  {renderSimilarityBar(chunk.similarity, activeResult.threshold)}
+
+                  <div className="mt-3">
+                    {isCsv ? (
+                      <CsvLogTable text={chunk.text} spans={spans} />
+                    ) : (
+                      <div className="whitespace-pre-wrap break-words rounded-md border border-hairline bg-canvas p-3 text-[13px] leading-[1.64] text-ink-secondary">
+                        <HighlightedText text={chunk.text} spans={spans} />
                       </div>
-                      <div className="text-[10.5px] text-ink-muted">
-                        {meetsThreshold ? "≥ threshold" : "< threshold"}
-                      </div>
-                    </div>
+                    )}
                   </div>
 
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-hairline/70">
-                    <div
-                      className={`h-full rounded-full ${
-                        meetsThreshold ? "bg-navy" : "bg-[#D97706]"
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-2.5 font-serif text-[13.5px] leading-[1.64] text-ink">
-                    <HighlightedText text={chunk.text} spans={spans} />
-                  </div>
-
-                  <div className="mt-2.5 flex items-center justify-between border-t border-hairline/80 pt-2">
-                    <span className="text-[11px] text-ink-muted">
+                  <div className="mt-2.5 flex items-center justify-between border-t border-hairline pt-2">
+                    <span className="text-[11.5px] text-ink-muted">
                       {spans.length > 0
                         ? `${spans.length} cited ${spans.length === 1 ? "quote" : "quotes"}`
-                        : "Not directly cited"}
+                        : "Retrieved context"}
                     </span>
                     <button
                       type="button"
                       onClick={() =>
                         onOpenDocumentChunk(chunk.doc_id, chunk.chunk_id)
                       }
-                      className="flex items-center gap-1 text-[12px] font-medium text-navy underline-offset-2 hover:underline"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[12.5px] font-medium text-amber underline-offset-2 hover:underline"
                     >
                       <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                       Open exhibit

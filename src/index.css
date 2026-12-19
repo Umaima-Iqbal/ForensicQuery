@@ -5,16 +5,41 @@
   --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F6F5F1;
-  --color-paper: #FFFFFF;
-  --color-subtle: #EFEDE7;
-  --color-hairline: #E0DDD5;
-  --color-ink: #181A1F;
-  --color-ink-secondary: #4B5059;
-  --color-ink-muted: #6A707A;
-  --color-navy: #1B365D;
-  --color-navy-hover: #142947;
+  /* Luminous glowy daylight canvas + high-contrast cobalt/indigo/teal contrasts */
+  --color-canvas: #F5F7FF;
+  --color-surface: #FFFFFF;
+  --color-elevated: #F0F4FF;
+  --color-hairline: #D7E0F4;
+  --color-hairline-strong: #B9C7E8;
+
+  /* High-contrast midnight indigo inks (WCAG AA+ on white & tinted surfaces) */
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #52607A;
+
+  /* Primary radiant cobalt-indigo accent (token name preserved across components) */
+  --color-amber: #4338CA;
+  --color-amber-hover: #3730A3;
+  --color-glow-teal: #0D9488;
+  --color-glow-coral: #EA580C;
   --color-highlight: #FEF08A;
+
+  /* Consistent high-contrast semantic status colors on bright luminous cards */
+  --color-verified: #047857;
+  --color-verified-border: #6EE7B7;
+  --color-verified-bg: #ECFDF5;
+
+  --color-unverified: #C2410C;
+  --color-unverified-border: #FDBA74;
+  --color-unverified-bg: #FFF7ED;
+
+  --color-conflict: #6D28D9;
+  --color-conflict-border: #C4B5FD;
+  --color-conflict-bg: #F5F3FF;
+
+  --color-abstain: #1D4ED8;
+  --color-abstain-border: #93C5FD;
+  --color-abstain-bg: #EFF6FF;
 }
 
 @layer base {
@@ -22,11 +47,12 @@
   body,
   #root {
     height: 100%;
-    background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    background-color: var(--color-canvas);
   }
 
   button:not(:disabled),
@@ -35,27 +61,68 @@
   }
 }
 
-/* Smooth highlight pulse when a citation jumps to an evidence excerpt */
+/* Radiant multi-color ambient glow backdrop (bright, airy, zero dark theme) */
+.glow-workbench-bg {
+  background-color: #F6F8FF;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 6% 8%, rgba(45, 212, 191, 0.24), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 94% 6%, rgba(167, 139, 250, 0.25), transparent 60%),
+    radial-gradient(ellipse 55% 48% at 52% 96%, rgba(251, 146, 60, 0.20), transparent 62%),
+    radial-gradient(ellipse 45% 45% at 88% 82%, rgba(56, 189, 248, 0.18), transparent 60%);
+}
+
+.glow-banner {
+  background-image: linear-gradient(90deg, #312E81 0%, #4338CA 35%, #0F766E 72%, #B45309 100%);
+}
+
+.glow-cta {
+  background-image: linear-gradient(135deg, #4338CA 0%, #6D28D9 55%, #0D9488 100%);
+  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.28);
+}
+
+.glow-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.36);
+}
+
+.glow-surface {
+  background-color: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glow-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 20px rgba(67, 56, 202, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Smooth luminous focus pulse when jumping to an evidence excerpt */
 @keyframes evidencePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(27, 54, 93, 0.25);
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.42);
   }
   50% {
-    box-shadow: 0 0 0 4px rgba(27, 54, 93, 0.14);
+    box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.20);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(27, 54, 93, 0);
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0);
   }
 }
 
 .evidence-focus-pulse {
-  animation: evidencePulse 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: evidencePulse 1100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Quiet custom scrollbars for reading panes */
+@media (prefers-reduced-motion: reduce) {
+  .evidence-focus-pulse {
+    animation: none;
+  }
+}
+
+/* Clean light scrollbars matching luminous canvas */
 .scroll-pane {
   scrollbar-width: thin;
-  scrollbar-color: #D2CEC4 transparent;
+  scrollbar-color: #B9C7E8 transparent;
 }
 .scroll-pane::-webkit-scrollbar {
   width: 6px;
@@ -65,9 +132,9 @@
   background: transparent;
 }
 .scroll-pane::-webkit-scrollbar-thumb {
-  background-color: #D2CEC4;
+  background-color: #B9C7E8;
   border-radius: 3px;
 }
 .scroll-pane::-webkit-scrollbar-thumb:hover {
-  background-color: #B8B3A7;
+  background-color: #94A3B8;
 }
