@@ -14,12 +14,20 @@ import { DocumentListPanel } from "./components/DocumentListPanel";
 import { DocumentReaderModal } from "./components/DocumentReaderModal";
 import { EvalView } from "./components/EvalView";
 import { EvidencePanel } from "./components/EvidencePanel";
+import { SuspectProfileView } from "./components/SuspectProfileView";
 import { TimelineView } from "./components/TimelineView";
 import type { CaseDocument, CasePayload, QueryResultPayload } from "./types";
 import { exportInvestigationPdf } from "./utils/exportPdf";
 
 type MobileTab = "documents" | "query" | "evidence";
-type WorkspaceMode = "investigate" | "timeline" | "eval";
+type WorkspaceMode = "investigate" | "timeline" | "profile" | "eval";
+
+const WORKSPACE_MODES: Array<{ id: WorkspaceMode; label: string }> = [
+  { id: "investigate", label: "Investigate" },
+  { id: "timeline", label: "Timeline" },
+  { id: "profile", label: "Suspect Profile" },
+  { id: "eval", label: "Eval" },
+];
 
 const SUGGESTED_QUESTIONS = [
   "What contradictions exist between the witness statements and the logs regarding Daniyal Rehan and whether the office was empty at 9 PM?",
@@ -269,49 +277,30 @@ export default function App() {
       </div>
 
       {/* Single-row top header */}
-      <header className="glow-surface flex h-[58px] shrink-0 items-center justify-between gap-1.5 border-b border-hairline px-2 sm:h-[62px] sm:gap-4 sm:px-5">
-        <span className="font-serif text-[16px] font-bold tracking-tight text-ink whitespace-nowrap shrink-0 sm:text-[21px]">
+      <header className="glow-surface flex h-[58px] shrink-0 items-center justify-between gap-2 border-b border-hairline px-3 sm:h-[62px] sm:gap-4 sm:px-5">
+        <span className="font-serif text-[19px] font-bold tracking-tight text-ink whitespace-nowrap shrink-0 sm:text-[21px]">
           ForensicQuery
         </span>
 
-        {/* Workspace Mode Switcher */}
+        {/* Desktop Workspace Mode Switcher (md+) */}
         <nav
           aria-label="Workspace view"
-          className="flex items-center gap-0.5 rounded-md border border-hairline bg-canvas p-0.5 shrink-0 sm:gap-1"
+          className="hidden items-center gap-1 rounded-md border border-hairline bg-canvas p-0.5 shrink-0 md:flex"
         >
-          {(
-            [
-              {
-                id: "investigate" as WorkspaceMode,
-                label: "Investigate",
-                mobileLabel: "Ask",
-              },
-              {
-                id: "timeline" as WorkspaceMode,
-                label: "Timeline",
-                mobileLabel: "Time",
-              },
-              {
-                id: "eval" as WorkspaceMode,
-                label: "Eval",
-                mobileLabel: "Eval",
-              },
-            ] as const
-          ).map((mode) => {
+          {WORKSPACE_MODES.map((mode) => {
             const active = workspaceMode === mode.id;
             return (
               <button
                 key={mode.id}
                 type="button"
                 onClick={() => setWorkspaceMode(mode.id)}
-                className={`min-h-[44px] rounded px-1.5 text-[11.5px] font-medium transition-all whitespace-nowrap shrink-0 sm:px-3.5 sm:text-[12.5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                className={`min-h-[44px] rounded px-3 text-[12.5px] font-medium transition-all whitespace-nowrap shrink-0 lg:px-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                   active
                     ? "glow-cta text-white font-semibold"
                     : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                <span className="sm:hidden">{mode.mobileLabel}</span>
-                <span className="hidden sm:inline">{mode.label}</span>
+                {mode.label}
               </button>
             );
           })}
@@ -342,10 +331,34 @@ export default function App() {
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface px-2 text-[12.5px] font-medium text-ink transition-colors hover:border-amber hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0 sm:px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden md:inline">Reset</span>
+            <span className="hidden lg:inline">Reset</span>
           </button>
         </div>
       </header>
+
+      {/* Mobile Workspace Mode Bar (< md) — scrolls safely inside its own container */}
+      <nav
+        aria-label="Workspace view"
+        className="scroll-pane glow-surface flex shrink-0 gap-1.5 overflow-x-auto border-b border-hairline px-2.5 py-1.5 md:hidden"
+      >
+        {WORKSPACE_MODES.map((mode) => {
+          const active = workspaceMode === mode.id;
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setWorkspaceMode(mode.id)}
+              className={`min-h-[44px] shrink-0 rounded-md px-3.5 text-[12.5px] font-medium transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                active
+                  ? "glow-cta text-white font-semibold"
+                  : "border border-hairline bg-surface text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {mode.label}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Mobile & tablet panel switcher when in Investigate mode */}
       {workspaceMode === "investigate" && (
@@ -414,9 +427,16 @@ export default function App() {
             onOpenDocId={handleOpenDocId}
           />
         </div>
+      ) : workspaceMode === "profile" ? (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <SuspectProfileView
+            documents={caseData?.documents ?? []}
+            onOpenDocId={handleOpenDocId}
+          />
+        </div>
       ) : workspaceMode === "eval" ? (
         <div className="min-h-0 flex-1 overflow-hidden">
-          <EvalView defaultThreshold={caseData?.default_threshold ?? 0.55} />
+          <EvalView defaultThreshold={threshold} />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 overflow-hidden">

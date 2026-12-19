@@ -78,3 +78,14 @@ export interface QueryResultPayload {
     generation: string;
   };
 }
+
+export type EvalQuestionType = "answerable" | "contradiction" | "unanswerable";
+
+export interface EvalQuestion {
+  id: string;
+  type: EvalQuestionType;
+  question: string;
+  expected_doc_ids: string[];
+  expected_keywords_all?: string[];
+  expected_keywords_any?: string[];
+}

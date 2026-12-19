@@ -77,8 +77,13 @@ export function DocumentListPanel({
           <h2 className="font-serif text-[17px] font-semibold tracking-tight text-ink">
             Case Documents
           </h2>
-          <span className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap shrink-0">
-            {documents.length} files · {totalChunks} chunks
+          <span
+            aria-live="polite"
+            className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap shrink-0"
+          >
+            {searchTerm.trim()
+              ? `${filtered.length} of ${documents.length} files`
+              : `${documents.length} files · ${totalChunks} chunks`}
           </span>
         </div>
         <p className="mt-1 truncate text-[12px] text-ink-muted">
@@ -91,19 +96,26 @@ export function DocumentListPanel({
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="text"
+            role="searchbox"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search exhibits, types..."
-            aria-label="Search case documents"
-            className="min-h-[44px] w-full rounded-md border border-hairline bg-canvas pl-9 pr-10 text-[13.5px] text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/30"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && searchTerm) {
+                e.preventDefault();
+                setSearchTerm("");
+              }
+            }}
+            placeholder="Filter by title or type..."
+            aria-label="Filter case documents by title or type"
+            className="min-h-[44px] w-full rounded-md border border-hairline bg-canvas pl-9 pr-11 text-[13.5px] text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/30"
           />
           {searchTerm && (
             <button
               type="button"
               onClick={() => setSearchTerm("")}
               aria-label="Clear filter"
-              className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink"
+              className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/40"
             >
               <X className="h-4 w-4" />
             </button>

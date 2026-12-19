@@ -1,0 +1,162 @@
+[
+  {
+    "id": "Q01",
+    "type": "answerable",
+    "question": "What file was flagged by DLP monitoring on October 23, and what was its size?",
+    "expected_doc_ids": ["DOC01", "DOC08", "DOC12"],
+    "expected_keywords_all": ["NX-V4-Prototype.tar.gz"],
+    "expected_keywords_any": ["4.82", "4820411904"]
+  },
+  {
+    "id": "Q02",
+    "type": "answerable",
+    "question": "From which workstation did the unauthorized USB export originate?",
+    "expected_doc_ids": ["DOC01", "DOC08", "DOC12"],
+    "expected_keywords_all": ["LAB-WS-14"],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q03",
+    "type": "answerable",
+    "question": "At what time was NX-V4-Prototype.tar.gz written to the removable USB device?",
+    "expected_doc_ids": ["DOC01", "DOC08", "DOC12"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["22:15", "10:15"]
+  },
+  {
+    "id": "Q04",
+    "type": "answerable",
+    "question": "Why did Sana Tariq log in late over VPN on October 22, and did she access PROTO-X9?",
+    "expected_doc_ids": ["DOC04", "DOC05", "DOC06", "DOC12", "DOC14"],
+    "expected_keywords_all": ["JIRA-8821"],
+    "expected_keywords_any": ["staging", "srv-qa-staging", "regression"]
+  },
+  {
+    "id": "Q05",
+    "type": "answerable",
+    "question": "When did Daniyal Rehan submit his resignation notice and where did he say he was going?",
+    "expected_doc_ids": ["DOC11"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["October 9", "competing", "robotics"]
+  },
+  {
+    "id": "Q06",
+    "type": "answerable",
+    "question": "What non-approved USB flash drive purchase appeared on the corporate purchasing card ledger?",
+    "expected_doc_ids": ["DOC13"],
+    "expected_keywords_all": ["TXN-88412"],
+    "expected_keywords_any": ["SanDisk", "64GB", "4,850", "VID_0781_PID_5591"]
+  },
+  {
+    "id": "Q07",
+    "type": "answerable",
+    "question": "What policy reminder did Ayesha Mahmood send about PROTO-X9 exports before Friday's demo?",
+    "expected_doc_ids": ["DOC06", "DOC05"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["freeze", "18:00", "written", "VP"]
+  },
+  {
+    "id": "Q08",
+    "type": "answerable",
+    "question": "What question did Daniyal Rehan ask @bilal.k in the #nx-v4-release chat channel around 18:10?",
+    "expected_doc_ids": ["DOC07"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["LAB-WS-14", "mounted", "archive", "freeze"]
+  },
+  {
+    "id": "Q09",
+    "type": "answerable",
+    "question": "What time did Sana Tariq badge out of the Main Lobby Turnstile on October 22, and when did she close her VPN session?",
+    "expected_doc_ids": ["DOC04", "DOC08", "DOC09", "DOC14"],
+    "expected_keywords_any": ["18:15", "6:15"],
+    "expected_keywords_all": ["22:42"]
+  },
+  {
+    "id": "Q10",
+    "type": "answerable",
+    "question": "What was the outcome of the automated smoke-suite-64 tests for ticket JIRA-8821?",
+    "expected_doc_ids": ["DOC07", "DOC14"],
+    "expected_keywords_all": ["64"],
+    "expected_keywords_any": ["passed", "pass", "green", "0 failed"]
+  },
+  {
+    "id": "Q11",
+    "type": "contradiction",
+    "question": "Does Daniyal Rehan's claim that he left the office at 8:00 PM conflict with the CCTV summary and badge log?",
+    "expected_doc_ids": ["DOC02", "DOC09", "DOC10"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["8:00", "20:00", "22:30", "10:30"]
+  },
+  {
+    "id": "Q12",
+    "type": "contradiction",
+    "question": "Compare Farhan Siddiqui's statement that the office was completely empty by 9:00 PM against the badge-entry log and CCTV summary.",
+    "expected_doc_ids": ["DOC03", "DOC09", "DOC10"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["9:00", "21:40", "9:40"]
+  },
+  {
+    "id": "Q13",
+    "type": "contradiction",
+    "question": "Are there contradictions between Daniyal Rehan's witness statement about badge use and USB drives and the technical or badge records?",
+    "expected_doc_ids": ["DOC02", "DOC08", "DOC09", "DOC12", "DOC13"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["21:40", "USB", "badge", "VID_0781_PID_5591"]
+  },
+  {
+    "id": "Q14",
+    "type": "contradiction",
+    "question": "What contradictions exist between the witness statements and the logs regarding Daniyal Rehan and whether the office was empty at 9 PM?",
+    "expected_doc_ids": ["DOC02", "DOC03", "DOC09", "DOC10"],
+    "expected_keywords_all": [],
+    "expected_keywords_any": ["8:00", "9:00", "21:40", "22:30"]
+  },
+  {
+    "id": "Q15",
+    "type": "unanswerable",
+    "question": "What is Daniyal Rehan's car license plate number?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q16",
+    "type": "unanswerable",
+    "question": "What is Daniyal Rehan's personal bank account balance?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q17",
+    "type": "unanswerable",
+    "question": "What do Daniyal Rehan's phone call logs and SMS records show on October 22?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q18",
+    "type": "unanswerable",
+    "question": "What is the home street address of Daniyal Rehan or Sana Tariq?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q19",
+    "type": "unanswerable",
+    "question": "Where is the missing USB flash drive currently located and what is its exact serial number?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  },
+  {
+    "id": "Q20",
+    "type": "unanswerable",
+    "question": "What is the best recipe for chocolate chip cookies?",
+    "expected_doc_ids": [],
+    "expected_keywords_all": [],
+    "expected_keywords_any": []
+  }
+]

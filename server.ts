@@ -49,6 +49,32 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.get("/api/eval-questions", (_req, res) => {
+    try {
+      const dataDir = path.resolve(__dirname, "data");
+      const evalPath = path.resolve(dataDir, "eval-questions.json");
+      if (!evalPath.startsWith(dataDir + path.sep)) {
+        res.status(400).json({ error: "Invalid eval file path." });
+        return;
+      }
+      if (!fs.existsSync(evalPath)) {
+        res.status(404).json({ error: "Evaluation questions file not found." });
+        return;
+      }
+      const raw = fs.readFileSync(evalPath, "utf-8");
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        res.status(500).json({ error: "Evaluation questions file is invalid." });
+        return;
+      }
+      res.json(parsed);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to load eval questions.";
+      console.error("[GET /api/eval-questions]", msg);
+      res.status(500).json({ error: "Unable to load evaluation questions." });
+    }
+  });
+
   app.post("/api/query", async (req, res) => {
     try {
       const rawQuestion = req.body?.question;

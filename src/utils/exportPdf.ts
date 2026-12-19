@@ -510,3 +510,369 @@ export function exportInvestigationPdf(
   const safeCaseId = (caseData?.case_id ?? "report").replace(/[^a-zA-Z0-9_-]/g, "");
   doc.save(`ForensicQuery-${safeCaseId}-report.pdf`);
 }
+
+export interface EvalPdfRow {
+  id: string;
+  question: string;
+  type: "answerable" | "contradiction" | "unanswerable";
+  expectedDocIds: string[];
+  similarity: number | null;
+  status: "pass" | "fail" | "pending";
+  detail: string;
+}
+
+export interface EvalPdfMetricCard {
+  label: string;
+  value: string;
+  sublabel: string;
+  tone: "verified" | "indigo" | "conflict" | "abstain" | "unverified";
+}
+
+export interface EvalPdfReportPayload {
+  thresholdUsed: number;
+  totalQuestions: number;
+  answeredCount: number;
+  passedCount: number;
+  answerableCount: number;
+  contradictionCount: number;
+  unanswerableCount: number;
+  metrics: EvalPdfMetricCard[];
+  rows: EvalPdfRow[];
+}
+
+function getTonePalette(tone: EvalPdfMetricCard["tone"]) {
+  switch (tone) {
+    case "verified":
+      return {
+        text: COLORS.verifiedText,
+        bg: COLORS.verifiedBg,
+        border: COLORS.verifiedBorder,
+      };
+    case "conflict":
+      return {
+        text: COLORS.conflictText,
+        bg: COLORS.conflictBg,
+        border: COLORS.conflictBorder,
+      };
+    case "abstain":
+      return {
+        text: COLORS.abstainText,
+        bg: COLORS.abstainBg,
+        border: COLORS.abstainBorder,
+      };
+    case "unverified":
+      return {
+        text: COLORS.unverifiedText,
+        bg: COLORS.unverifiedBg,
+        border: COLORS.unverifiedBorder,
+      };
+    default:
+      return {
+        text: COLORS.indigo,
+        bg: COLORS.surface,
+        border: COLORS.border,
+      };
+  }
+}
+
+export function exportEvalPdf(payload: EvalPdfReportPayload): void {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "pt",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 36;
+  const contentWidth = pageWidth - margin * 2;
+  const footerReserve = 38;
+
+  // --- Header Band (Page 1) ---
+  setFill(doc, COLORS.indigo);
+  doc.rect(0, 0, pageWidth, 74, "F");
+  setFill(doc, COLORS.teal);
+  doc.rect(0, 74, pageWidth, 4, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  setText(doc, COLORS.white);
+  doc.text("ForensicQuery", margin, 32);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10.5);
+  doc.setTextColor(224, 231, 255);
+  doc.text("Evaluation Metrics & Benchmark Pass/Fail Report", margin, 51);
+
+  const exportedAt = new Date().toLocaleString();
+  doc.setFontSize(8.8);
+  doc.text(
+    sanitizePdfText(`Exported: ${exportedAt}`),
+    pageWidth - margin,
+    32,
+    { align: "right" }
+  );
+  doc.text(
+    sanitizePdfText(
+      `Threshold used: ${payload.thresholdUsed.toFixed(2)}  |  Passed: ${payload.passedCount}/${payload.answeredCount} evaluated`
+    ),
+    pageWidth - margin,
+    49,
+    { align: "right" }
+  );
+
+  let y = 92;
+
+  // --- Permanent Disclaimer Strip ---
+  setFill(doc, COLORS.highlight);
+  setDraw(doc, { r: 234, g: 179, b: 8 });
+  doc.roundedRect(margin, y, contentWidth, 22, 4, 4, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  setText(doc, COLORS.ink);
+  doc.text(
+    "Fictional data. AI output is a lead, not proof.",
+    pageWidth / 2,
+    y + 14.5,
+    { align: "center" }
+  );
+  y += 34;
+
+  // --- Benchmark Overview Line ---
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  setText(doc, COLORS.inkSecondary);
+  doc.text(
+    sanitizePdfText(
+      `Suite: data/eval-questions.json (${payload.totalQuestions} questions: ${payload.answerableCount} answerable, ${payload.contradictionCount} contradiction, ${payload.unanswerableCount} unanswerable)   |   Similarity threshold: ${payload.thresholdUsed.toFixed(2)}`
+    ),
+    margin,
+    y
+  );
+  y += 14;
+
+  // --- 5 Metric Summary Cards ---
+  const gap = 10;
+  const cardWidth =
+    (contentWidth - gap * (payload.metrics.length - 1)) /
+    Math.max(payload.metrics.length, 1);
+
+  payload.metrics.forEach((metric, idx) => {
+    const palette = getTonePalette(metric.tone);
+    const x = margin + idx * (cardWidth + gap);
+    setFill(doc, palette.bg);
+    setDraw(doc, palette.border);
+    doc.roundedRect(x, y, cardWidth, 56, 5, 5, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    setText(doc, COLORS.inkSecondary);
+    doc.text(sanitizePdfText(metric.label), x + 10, y + 16);
+
+    doc.setFont("courier", "bold");
+    doc.setFontSize(18);
+    setText(doc, palette.text);
+    doc.text(sanitizePdfText(metric.value), x + 10, y + 36);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.6);
+    setText(doc, COLORS.inkMuted);
+    doc.text(sanitizePdfText(metric.sublabel), x + 10, y + 48);
+  });
+
+  y += 74;
+
+  // --- Benchmark Pass / Fail Summary Table ---
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  setText(doc, COLORS.indigo);
+  doc.text("Per-Question Benchmark Results", margin, y);
+  y += 10;
+
+  const columns = [
+    { label: "ID", width: 42 },
+    { label: "Question & Expected Docs", width: 288 },
+    { label: "Type", width: 84 },
+    { label: "Top Sim", width: 54 },
+    { label: "Result", width: 58 },
+    { label: "Failure Reason / Details", width: contentWidth - (42 + 288 + 84 + 54 + 58) },
+  ];
+
+  const colX: number[] = [];
+  let runningX = margin;
+  for (const col of columns) {
+    colX.push(runningX);
+    runningX += col.width;
+  }
+
+  const drawTableHeader = () => {
+    setFill(doc, { r: 238, g: 242, b: 255 });
+    setDraw(doc, COLORS.border);
+    doc.rect(margin, y, contentWidth, 22, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    setText(doc, COLORS.inkSecondary);
+    columns.forEach((col, i) => {
+      doc.text(col.label, colX[i] + 6, y + 14);
+    });
+    y += 22;
+  };
+
+  drawTableHeader();
+
+  payload.rows.forEach((row, rowIndex) => {
+    const qLines = doc.splitTextToSize(
+      sanitizePdfText(row.question),
+      columns[1].width - 12
+    );
+    const expectedLine =
+      row.expectedDocIds.length > 0
+        ? sanitizePdfText(`Expected: ${row.expectedDocIds.join(", ")}`)
+        : "";
+    const detailLines = doc.splitTextToSize(
+      sanitizePdfText(row.detail || "-"),
+      columns[5].width - 12
+    );
+
+    const textLinesCount = Math.max(
+      qLines.length + (expectedLine ? 1 : 0),
+      detailLines.length,
+      1
+    );
+    const rowHeight = Math.max(26, textLinesCount * 10.6 + 12);
+
+    if (y + rowHeight > pageHeight - footerReserve) {
+      doc.addPage();
+      y = margin;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      setText(doc, COLORS.indigo);
+      doc.text("Per-Question Benchmark Results (continued)", margin, y + 8);
+      y += 16;
+      drawTableHeader();
+    }
+
+    // Alternating subtle row background
+    setFill(doc, rowIndex % 2 === 1 ? COLORS.surface : COLORS.white);
+    setDraw(doc, COLORS.border);
+    doc.rect(margin, y, contentWidth, rowHeight, "FD");
+
+    // ID
+    doc.setFont("courier", "bold");
+    doc.setFontSize(8);
+    setText(doc, COLORS.indigo);
+    doc.text(sanitizePdfText(row.id), colX[0] + 6, y + 14);
+
+    // Question + expected docs
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    setText(doc, COLORS.ink);
+    doc.text(qLines, colX[1] + 6, y + 13);
+    if (expectedLine) {
+      doc.setFont("courier", "normal");
+      doc.setFontSize(6.9);
+      setText(doc, COLORS.inkMuted);
+      doc.text(expectedLine, colX[1] + 6, y + 13 + qLines.length * 10.2 + 2);
+    }
+
+    // Type pill
+    const typeLabel =
+      row.type === "contradiction"
+        ? "Contradiction"
+        : row.type === "unanswerable"
+          ? "Unanswerable"
+          : "Answerable";
+    const typePalette =
+      row.type === "contradiction"
+        ? getTonePalette("conflict")
+        : row.type === "unanswerable"
+          ? getTonePalette("abstain")
+          : getTonePalette("verified");
+    const typeBadgeW = Math.min(columns[2].width - 10, 72);
+    setFill(doc, typePalette.bg);
+    setDraw(doc, typePalette.border);
+    doc.roundedRect(colX[2] + 5, y + 6, typeBadgeW, 14, 3, 3, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.1);
+    setText(doc, typePalette.text);
+    doc.text(typeLabel, colX[2] + 5 + typeBadgeW / 2, y + 15.5, {
+      align: "center",
+    });
+
+    // Top similarity
+    doc.setFont("courier", "normal");
+    doc.setFontSize(8);
+    setText(doc, COLORS.inkSecondary);
+    doc.text(
+      row.similarity !== null ? row.similarity.toFixed(3) : "-",
+      colX[3] + 6,
+      y + 14
+    );
+
+    // Pass / Fail / Pending pill
+    const resLabel =
+      row.status === "pass"
+        ? "PASS"
+        : row.status === "fail"
+          ? "FAIL"
+          : "PENDING";
+    const resPalette =
+      row.status === "pass"
+        ? getTonePalette("verified")
+        : row.status === "fail"
+          ? getTonePalette("unverified")
+          : {
+              text: COLORS.inkMuted,
+              bg: COLORS.surface,
+              border: COLORS.border,
+            };
+    const resBadgeW = 46;
+    setFill(doc, resPalette.bg);
+    setDraw(doc, resPalette.border);
+    doc.roundedRect(colX[4] + 5, y + 6, resBadgeW, 14, 3, 3, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.1);
+    setText(doc, resPalette.text);
+    doc.text(resLabel, colX[4] + 5 + resBadgeW / 2, y + 15.5, {
+      align: "center",
+    });
+
+    // Failure reason / details
+    doc.setFont("helvetica", row.status === "fail" ? "bold" : "normal");
+    doc.setFontSize(7.8);
+    setText(
+      doc,
+      row.status === "pass"
+        ? COLORS.verifiedText
+        : row.status === "fail"
+          ? COLORS.unverifiedText
+          : COLORS.inkMuted
+    );
+    doc.text(detailLines, colX[5] + 6, y + 13);
+
+    y += rowHeight;
+  });
+
+  // --- Footer on every page ---
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    setDraw(doc, COLORS.border);
+    doc.setLineWidth(0.7);
+    doc.line(margin, pageHeight - 24, pageWidth - margin, pageHeight - 24);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    setText(doc, COLORS.inkMuted);
+    doc.text(
+      "ForensicQuery  |  Evaluation Benchmark Report  |  Fictional data. AI output is a lead, not proof.",
+      margin,
+      pageHeight - 12
+    );
+    doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 12, {
+      align: "right",
+    });
+  }
+
+  doc.save("ForensicQuery-eval-benchmark-report.pdf");
+}
+
