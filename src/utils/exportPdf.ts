@@ -517,7 +517,7 @@ export interface EvalPdfRow {
   type: "answerable" | "contradiction" | "unanswerable";
   expectedDocIds: string[];
   similarity: number | null;
-  status: "pass" | "fail" | "pending";
+  status: "pass" | "fail" | "not_scored" | "pending";
   detail: string;
 }
 
@@ -691,11 +691,11 @@ export function exportEvalPdf(payload: EvalPdfReportPayload): void {
 
   const columns = [
     { label: "ID", width: 42 },
-    { label: "Question & Expected Docs", width: 288 },
-    { label: "Type", width: 84 },
-    { label: "Top Sim", width: 54 },
-    { label: "Result", width: 58 },
-    { label: "Failure Reason / Details", width: contentWidth - (42 + 288 + 84 + 54 + 58) },
+    { label: "Question & Expected Docs", width: 274 },
+    { label: "Type", width: 82 },
+    { label: "Top Sim", width: 52 },
+    { label: "Result", width: 74 },
+    { label: "Failure Reason / Details", width: contentWidth - (42 + 274 + 82 + 52 + 74) },
   ];
 
   const colX: number[] = [];
@@ -809,29 +809,37 @@ export function exportEvalPdf(payload: EvalPdfReportPayload): void {
       y + 14
     );
 
-    // Pass / Fail / Pending pill
+    // Pass / Fail / Not Scored / Pending pill
     const resLabel =
       row.status === "pass"
         ? "PASS"
         : row.status === "fail"
           ? "FAIL"
-          : "PENDING";
+          : row.status === "not_scored"
+            ? "NOT SCORED"
+            : "PENDING";
     const resPalette =
       row.status === "pass"
         ? getTonePalette("verified")
         : row.status === "fail"
           ? getTonePalette("unverified")
-          : {
-              text: COLORS.inkMuted,
-              bg: COLORS.surface,
-              border: COLORS.border,
-            };
-    const resBadgeW = 46;
+          : row.status === "not_scored"
+            ? {
+                text: { r: 71, g: 85, b: 105 },
+                bg: { r: 241, g: 245, b: 249 },
+                border: { r: 203, g: 213, b: 225 },
+              }
+            : {
+                text: COLORS.inkMuted,
+                bg: COLORS.surface,
+                border: COLORS.border,
+              };
+    const resBadgeW = row.status === "not_scored" ? 64 : 48;
     setFill(doc, resPalette.bg);
     setDraw(doc, resPalette.border);
     doc.roundedRect(colX[4] + 5, y + 6, resBadgeW, 14, 3, 3, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.1);
+    doc.setFontSize(6.9);
     setText(doc, resPalette.text);
     doc.text(resLabel, colX[4] + 5 + resBadgeW / 2, y + 15.5, {
       align: "center",
@@ -846,7 +854,9 @@ export function exportEvalPdf(payload: EvalPdfReportPayload): void {
         ? COLORS.verifiedText
         : row.status === "fail"
           ? COLORS.unverifiedText
-          : COLORS.inkMuted
+          : row.status === "not_scored"
+            ? { r: 71, g: 85, b: 105 }
+            : COLORS.inkMuted
     );
     doc.text(detailLines, colX[5] + 6, y + 13);
 

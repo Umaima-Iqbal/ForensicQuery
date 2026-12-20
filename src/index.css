@@ -138,3 +138,11 @@
 .scroll-pane::-webkit-scrollbar-thumb:hover {
   background-color: #94A3B8;
 }
+
+/* On short mobile viewports (virtual keyboard open), hide bottom tab bar so the input stays right above the keyboard */
+@media (max-height: 500px) and (max-width: 1023px) {
+  .mobile-bottom-tabs {
+    display: none !important;
+  }
+}
+

@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,16 +6,68 @@ import { fileURLToPath } from "node:url";
 import {
   getCasePayload,
   getIndexStatus,
+  isAuthOrKeyError,
+  isDailyQuotaError,
   runForensicQuery,
+  warmUpEmbeddings,
 } from "./server/forensics.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load .env.local first so it takes precedence over .env (runtime env vars stay highest).
+dotenv.config({ path: path.resolve(__dirname, ".env.local") });
+dotenv.config({ path: path.resolve(__dirname, ".env") });
+
 const isProduction = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT) || 3000;
 
+const QUERY_RATE_LIMIT_MAX = 20;
+const QUERY_RATE_LIMIT_WINDOW_MS = 60_000;
+const queryRateBuckets = new Map<string, number[]>();
+
+function queryRateLimiter(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): void {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const windowStart = now - QUERY_RATE_LIMIT_WINDOW_MS;
+
+  const existing = queryRateBuckets.get(ip) ?? [];
+  const recent = existing.filter((ts) => ts > windowStart);
+
+  if (recent.length >= QUERY_RATE_LIMIT_MAX) {
+    queryRateBuckets.set(ip, recent);
+    res.status(429).json({
+      error:
+        "Too many queries sent from this address. Please wait a minute before trying again.",
+    });
+    return;
+  }
+
+  recent.push(now);
+  queryRateBuckets.set(ip, recent);
+
+  // Opportunistically prune expired IP buckets to keep memory bounded.
+  if (queryRateBuckets.size > 500) {
+    for (const [key, timestamps] of queryRateBuckets) {
+      const fresh = timestamps.filter((ts) => ts > windowStart);
+      if (fresh.length === 0) {
+        queryRateBuckets.delete(key);
+      } else {
+        queryRateBuckets.set(key, fresh);
+      }
+    }
+  }
+
+  next();
+}
+
 async function startServer(): Promise<void> {
   const app = express();
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "64kb" }));
 
   // Basic security headers suited for iframe preview embedding
@@ -75,7 +127,7 @@ async function startServer(): Promise<void> {
     }
   });
 
-  app.post("/api/query", async (req, res) => {
+  app.post("/api/query", queryRateLimiter, async (req, res) => {
     try {
       const rawQuestion = req.body?.question;
       const rawThreshold = req.body?.threshold;
@@ -108,23 +160,22 @@ async function startServer(): Promise<void> {
       res.json(result);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error("[POST /api/query]", message);
 
-      if (
-        message.includes("GEMINI_API_KEY is not configured") ||
-        message.includes("API_KEY_INVALID") ||
-        message.includes("PERMISSION_DENIED")
-      ) {
-        res.status(500).json({
-          error:
-            "Gemini API access is unavailable. Please verify your API key in Settings > Secrets.",
-        });
+      if (isAuthOrKeyError(message)) {
+        const friendly =
+          "GEMINI_API_KEY is missing or invalid. Please paste a valid Gemini API key (starting with AIza...) in Settings > Secrets and refresh the preview.";
+        console.warn("[POST /api/query]", friendly);
+        res.status(401).json({ error: friendly });
         return;
       }
+      console.error("[POST /api/query]", message);
       if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        const dailyQuota = isDailyQuotaError(message);
         res.status(429).json({
-          error:
-            "Gemini API rate limit reached. Please wait a moment and try again.",
+          daily_quota: dailyQuota,
+          error: dailyQuota
+            ? "Gemini daily API quota reached. Upgrade tier or switch key/model, then re-run."
+            : "Gemini API rate limit reached. Please wait a moment and try again.",
         });
         return;
       }
@@ -161,6 +212,7 @@ async function startServer(): Promise<void> {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`ForensicQuery server running on http://0.0.0.0:${PORT}`);
+    warmUpEmbeddings();
   });
 }
 

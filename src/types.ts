@@ -77,6 +77,7 @@ export interface QueryResultPayload {
     embedding: string;
     generation: string;
   };
+  feedback?: "up" | "down" | null;
 }
 
 export type EvalQuestionType = "answerable" | "contradiction" | "unanswerable";

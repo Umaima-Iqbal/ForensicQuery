@@ -130,10 +130,32 @@ let cachedChunks: DocumentChunk[] = [];
 let embeddingCache: Map<string, number[]> | null = null;
 let embeddingCacheKeyFingerprint = "";
 let indexingPromise: Promise<Map<string, number[]>> | null = null;
+let lastWarmUpError: string | null = null;
+let lastWarmUpErrorKeyFingerprint = "";
+const queryEmbeddingCache = new Map<string, number[]>();
+let queryEmbeddingCacheKeyFingerprint = "";
+
+export function isAuthOrKeyError(message: string): boolean {
+  return (
+    message.includes("is not configured on the server") ||
+    message.includes("API_KEY_INVALID") ||
+    message.includes("API key not valid") ||
+    message.includes("UNAUTHENTICATED") ||
+    message.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+    message.includes("PERMISSION_DENIED")
+  );
+}
+
+const INVALID_KEY_USER_MESSAGE =
+  "GEMINI_API_KEY is missing or invalid. Please select or paste a valid Gemini API key (starting with AIza...) in Settings > Secrets and refresh the preview.";
+
+function getConfiguredApiKey(): string {
+  return process.env.GEMINI_API_KEY?.trim() ?? "";
+}
 
 function createAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey.trim().length === 0) {
+  const apiKey = getConfiguredApiKey();
+  if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured on the server.");
   }
   return new GoogleGenAI({
@@ -293,6 +315,7 @@ export function getCasePayload(): CasePayload {
 
 export function getIndexStatus(): {
   indexed: boolean;
+  index_error: string | null;
   total_chunks: number;
   cached_embeddings: number;
   embedding_model: string;
@@ -301,14 +324,20 @@ export function getIndexStatus(): {
   top_k: number;
 } {
   const { chunks } = loadAndChunkCase();
-  const keyFingerprint = (process.env.GEMINI_API_KEY ?? "").slice(-6);
+  const keyFingerprint = getConfiguredApiKey().slice(-6);
   const validCache =
     embeddingCache !== null &&
     embeddingCacheKeyFingerprint === keyFingerprint &&
     embeddingCache.size === chunks.length;
 
+  const activeError =
+    !validCache && lastWarmUpErrorKeyFingerprint === keyFingerprint
+      ? lastWarmUpError
+      : null;
+
   return {
     indexed: validCache,
+    index_error: activeError,
     total_chunks: chunks.length,
     cached_embeddings: validCache && embeddingCache ? embeddingCache.size : 0,
     embedding_model: EMBEDDING_MODEL,
@@ -322,7 +351,18 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
+export function isDailyQuotaError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("per day") ||
+    lower.includes("daily") ||
+    /retry in \d+h/i.test(message)
+  );
+}
+
+const RATE_LIMIT_BACKOFF_MS = [4000, 10000, 20000] as const;
+
+async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 4): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -330,16 +370,32 @@ async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
     } catch (err: unknown) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      const isRetryable =
+      const isRateLimit =
         msg.includes("429") ||
-        msg.includes("503") ||
-        msg.includes("500") ||
-        msg.includes("UNAVAILABLE") ||
-        msg.includes("RESOURCE_EXHAUSTED");
-      if (!isRetryable || attempt === maxAttempts) {
+        msg.includes("RESOURCE_EXHAUSTED") ||
+        (typeof err === "object" &&
+          err !== null &&
+          "status" in err &&
+          (err as { status?: unknown }).status === 429);
+
+      // Daily/hard quotas cannot recover within a request timeout — fail immediately.
+      if (isRateLimit && isDailyQuotaError(msg)) {
         throw err;
       }
-      await sleep(300 * Math.pow(2, attempt - 1));
+
+      const isRetryable =
+        isRateLimit ||
+        msg.includes("503") ||
+        msg.includes("500") ||
+        msg.includes("UNAVAILABLE");
+      const allowedAttempts = isRateLimit ? maxAttempts : Math.min(maxAttempts, 3);
+      if (!isRetryable || attempt >= allowedAttempts) {
+        throw err;
+      }
+      const waitMs = isRateLimit
+        ? RATE_LIMIT_BACKOFF_MS[Math.min(attempt - 1, RATE_LIMIT_BACKOFF_MS.length - 1)]
+        : 300 * Math.pow(2, attempt - 1);
+      await sleep(waitMs);
     }
   }
   throw lastError;
@@ -360,9 +416,36 @@ async function embedSingleText(ai: GoogleGenAI, text: string): Promise<number[]>
   return values;
 }
 
+async function getCachedQueryEmbedding(
+  ai: GoogleGenAI,
+  question: string
+): Promise<number[]> {
+  const keyFingerprint = getConfiguredApiKey().slice(-6);
+  if (queryEmbeddingCacheKeyFingerprint !== keyFingerprint) {
+    queryEmbeddingCache.clear();
+    queryEmbeddingCacheKeyFingerprint = keyFingerprint;
+  }
+
+  const normalized = question.trim();
+  const cached = queryEmbeddingCache.get(normalized);
+  if (cached) {
+    return cached;
+  }
+
+  const vector = await embedSingleText(ai, normalized);
+  if (queryEmbeddingCache.size >= 200) {
+    const oldestKey = queryEmbeddingCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      queryEmbeddingCache.delete(oldestKey);
+    }
+  }
+  queryEmbeddingCache.set(normalized, vector);
+  return vector;
+}
+
 async function ensureChunkEmbeddings(ai: GoogleGenAI): Promise<Map<string, number[]>> {
   const { chunks } = loadAndChunkCase();
-  const keyFingerprint = (process.env.GEMINI_API_KEY ?? "").slice(-6);
+  const keyFingerprint = getConfiguredApiKey().slice(-6);
 
   if (
     embeddingCache &&
@@ -400,6 +483,8 @@ async function ensureChunkEmbeddings(ai: GoogleGenAI): Promise<Map<string, numbe
 
     embeddingCache = map;
     embeddingCacheKeyFingerprint = keyFingerprint;
+    lastWarmUpError = null;
+    lastWarmUpErrorKeyFingerprint = "";
     return map;
   })();
 
@@ -407,6 +492,37 @@ async function ensureChunkEmbeddings(ai: GoogleGenAI): Promise<Map<string, numbe
     return await indexingPromise;
   } finally {
     indexingPromise = null;
+  }
+}
+
+export function warmUpEmbeddings(): void {
+  loadAndChunkCase();
+  const apiKey = getConfiguredApiKey();
+  const keyFingerprint = apiKey.slice(-6);
+  if (!apiKey) {
+    lastWarmUpError = INVALID_KEY_USER_MESSAGE;
+    lastWarmUpErrorKeyFingerprint = keyFingerprint;
+    return;
+  }
+  try {
+    const ai = createAiClient();
+    ensureChunkEmbeddings(ai).catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (isAuthOrKeyError(msg)) {
+        lastWarmUpError = INVALID_KEY_USER_MESSAGE;
+        lastWarmUpErrorKeyFingerprint = keyFingerprint;
+        console.warn("[warmUpEmbeddings]", INVALID_KEY_USER_MESSAGE);
+      } else {
+        lastWarmUpError = msg;
+        lastWarmUpErrorKeyFingerprint = keyFingerprint;
+        console.warn("[warmUpEmbeddings]", msg);
+      }
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    lastWarmUpError = isAuthOrKeyError(msg) ? INVALID_KEY_USER_MESSAGE : msg;
+    lastWarmUpErrorKeyFingerprint = keyFingerprint;
+    console.warn("[warmUpEmbeddings]", lastWarmUpError);
   }
 }
 
@@ -532,6 +648,7 @@ const SYSTEM_INSTRUCTION = [
   "4. If excerpts contradict each other, report both versions in conflicts and do not pick a side.",
   "5. Never state that someone is guilty. Describe only what the documents say.",
   "6. Output valid JSON matching the schema, nothing else.",
+  "7. If the question asks for personal data (home address, vehicle or licence plate, phone or SMS records, bank balance, medical or family details) that is not explicitly written in an excerpt, set sufficient_evidence to false. Related but different data (for example a corporate card amount) does not answer a question about a personal bank balance. Also set sufficient_evidence to false when asked for the current location or serial number of an item the excerpts say has not been recovered.",
 ].join("\n");
 
 function buildSafeId(): string {
@@ -550,7 +667,7 @@ export async function runForensicQuery(
 
   const ai = createAiClient();
   const chunkEmbeddings = await ensureChunkEmbeddings(ai);
-  const queryVector = await embedSingleText(ai, question);
+  const queryVector = await getCachedQueryEmbedding(ai, question);
 
   const scored = chunks
     .map((chunk) => {

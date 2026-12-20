@@ -23,6 +23,40 @@ interface EvidencePanelProps {
   onOpenDocumentChunk: (docId: string, chunkId: string, quote?: string) => void;
 }
 
+type SimilarityBand = "all" | "high" | "medium" | "low";
+
+function getSimilarityBand(similarity: number): Exclude<SimilarityBand, "all"> {
+  if (similarity >= 0.7) return "high";
+  if (similarity >= 0.55) return "medium";
+  return "low";
+}
+
+const SIMILARITY_CHIPS: Array<{
+  id: Exclude<SimilarityBand, "all">;
+  label: string;
+  title: string;
+  activeClass: string;
+}> = [
+  {
+    id: "high",
+    label: "High",
+    title: "High similarity (0.70 and above)",
+    activeClass: "border-verified bg-verified-bg text-verified font-semibold",
+  },
+  {
+    id: "medium",
+    label: "Medium",
+    title: "Medium similarity (0.55 to 0.69)",
+    activeClass: "border-amber bg-elevated text-amber font-semibold",
+  },
+  {
+    id: "low",
+    label: "Low",
+    title: "Low similarity (below 0.55)",
+    activeClass: "border-abstain bg-abstain-bg text-abstain font-semibold",
+  },
+];
+
 export function EvidencePanel({
   activeResult,
   focusedChunkId,
@@ -30,6 +64,8 @@ export function EvidencePanel({
   onOpenDocumentChunk,
 }: EvidencePanelProps) {
   const [tab, setTab] = useState<"cited" | "retrieved">("cited");
+  const [similarityFilter, setSimilarityFilter] =
+    useState<SimilarityBand>("all");
   const [pulsingChunkId, setPulsingChunkId] = useState<string | null>(null);
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
 
@@ -38,6 +74,7 @@ export function EvidencePanel({
   useEffect(() => {
     if (!activeResult) return;
     setTab(activeResult.citations.length === 0 ? "retrieved" : "cited");
+    setSimilarityFilter("all");
   }, [activeResult?.query_id]);
 
   useEffect(() => {
@@ -46,6 +83,7 @@ export function EvidencePanel({
       (c) => c.chunk_id === focusedChunkId
     );
     setTab(isCited ? "cited" : "retrieved");
+    setSimilarityFilter("all");
 
     const timer = window.setTimeout(() => {
       const el = itemRefs.current.get(focusedChunkId);
@@ -112,6 +150,36 @@ export function EvidencePanel({
     }
     return groups;
   }, [activeResult, retrievedById]);
+
+  const tabBandCounts = useMemo(() => {
+    const counts = { high: 0, medium: 0, low: 0 };
+    if (!activeResult) return counts;
+    if (tab === "cited") {
+      for (const g of citedGroups) {
+        if (g.chunk) counts[getSimilarityBand(g.chunk.similarity)]++;
+      }
+    } else {
+      for (const ch of activeResult.retrieved_chunks) {
+        counts[getSimilarityBand(ch.similarity)]++;
+      }
+    }
+    return counts;
+  }, [activeResult, tab, citedGroups]);
+
+  const visibleCitedGroups = useMemo(() => {
+    if (similarityFilter === "all") return citedGroups;
+    return citedGroups.filter(
+      (g) => g.chunk && getSimilarityBand(g.chunk.similarity) === similarityFilter
+    );
+  }, [citedGroups, similarityFilter]);
+
+  const visibleRetrievedChunks = useMemo(() => {
+    if (!activeResult) return [];
+    if (similarityFilter === "all") return activeResult.retrieved_chunks;
+    return activeResult.retrieved_chunks.filter(
+      (ch) => getSimilarityBand(ch.similarity) === similarityFilter
+    );
+  }, [activeResult, similarityFilter]);
 
   const renderSimilarityBar = (similarity: number, threshold: number) => {
     const pct = Math.max(4, Math.min(100, Math.round(similarity * 100)));
@@ -192,6 +260,43 @@ export function EvidencePanel({
             Top 5 ({activeResult?.retrieved_chunks.length ?? 0})
           </button>
         </div>
+
+        {activeResult && (
+          <div
+            role="group"
+            aria-label="Filter evidence chunks by similarity"
+            className="scroll-pane mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5"
+          >
+            {SIMILARITY_CHIPS.map((chip) => {
+              const active = similarityFilter === chip.id;
+              const count = tabBandCounts[chip.id];
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  title={chip.title}
+                  aria-pressed={active}
+                  aria-label={`${chip.label} similarity (${count})`}
+                  onClick={() =>
+                    setSimilarityFilter((prev) =>
+                      prev === chip.id ? "all" : chip.id
+                    )
+                  }
+                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-2 text-[12px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                    active
+                      ? chip.activeClass
+                      : "border-hairline bg-surface font-medium text-ink-secondary hover:border-amber/60 hover:text-ink"
+                  }`}
+                >
+                  <span>{chip.label}</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-80">
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="scroll-pane flex-1 overflow-y-auto px-4 py-4">
@@ -228,9 +333,25 @@ export function EvidencePanel({
                 Inspect top 5 chunks
               </button>
             </div>
+          ) : visibleCitedGroups.length === 0 ? (
+            <div className="rounded-lg border border-hairline bg-canvas px-4 py-6 text-center">
+              <p className="font-serif text-[15.5px] font-medium text-ink">
+                No {similarityFilter} similarity chunks
+              </p>
+              <p className="mt-1 text-[13px] text-ink-secondary">
+                No cited chunks match this similarity range.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSimilarityFilter("all")}
+                className="mt-3 min-h-[44px] rounded-md border border-hairline bg-surface px-4 text-[12.5px] font-medium text-amber hover:border-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+              >
+                Show all chunks
+              </button>
+            </div>
           ) : (
             <div className="space-y-4">
-              {citedGroups.map((group) => {
+              {visibleCitedGroups.map((group) => {
                 const { chunk, citations } = group;
                 const allMatched = citations.every((c) => c.verified);
                 const spans = citations
@@ -356,7 +477,7 @@ export function EvidencePanel({
                           className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[12.5px] font-medium text-amber underline-offset-2 hover:underline"
                         >
                           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          Open exhibit
+                          Open full document
                         </button>
                       </div>
                     )}
@@ -365,9 +486,25 @@ export function EvidencePanel({
               })}
             </div>
           )
+        ) : visibleRetrievedChunks.length === 0 ? (
+          <div className="rounded-lg border border-hairline bg-canvas px-4 py-6 text-center">
+            <p className="font-serif text-[15.5px] font-medium text-ink">
+              No {similarityFilter} similarity chunks
+            </p>
+            <p className="mt-1 text-[13px] text-ink-secondary">
+              No retrieved chunks match this similarity range.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSimilarityFilter("all")}
+              className="mt-3 min-h-[44px] rounded-md border border-hairline bg-surface px-4 text-[12.5px] font-medium text-amber hover:border-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            >
+              Show all chunks
+            </button>
+          </div>
         ) : (
           <div className="space-y-4">
-            {activeResult.retrieved_chunks.map((chunk) => {
+            {visibleRetrievedChunks.map((chunk) => {
               const spans = verifiedSpansByChunk.get(chunk.chunk_id) ?? [];
               const isPulsing = pulsingChunkId === chunk.chunk_id;
               const isCsv = isCsvLogChunk(chunk.doc_type, chunk.text);
@@ -422,12 +559,19 @@ export function EvidencePanel({
                     <button
                       type="button"
                       onClick={() =>
-                        onOpenDocumentChunk(chunk.doc_id, chunk.chunk_id)
+                        onOpenDocumentChunk(
+                          chunk.doc_id,
+                          chunk.chunk_id,
+                          activeResult.citations.find(
+                            (c) => c.chunk_id === chunk.chunk_id && c.verified
+                          )?.quote
+                        )
                       }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[12.5px] font-medium text-amber underline-offset-2 hover:underline"
+                      aria-label={`Open full document for ${chunk.doc_title}`}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[12.5px] font-medium text-amber underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
                     >
                       <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                      Open exhibit
+                      Open full document
                     </button>
                   </div>
                 </article>

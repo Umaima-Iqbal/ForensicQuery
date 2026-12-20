@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import {
   Briefcase,
   CheckSquare,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
   Database,
   FileText,
   KeyRound,
@@ -10,10 +13,39 @@ import {
   Receipt,
   Search,
   Shield,
+  Tag,
+  User,
   Video,
   X,
 } from "lucide-react";
 import type { CaseDocument } from "../types";
+
+export const ENTITY_GROUPS: Array<{
+  label: string;
+  kind: "person" | "device" | "ticket";
+  items: string[];
+}> = [
+  {
+    label: "People",
+    kind: "person",
+    items: [
+      "Daniyal Rehan",
+      "Sana Tariq",
+      "Ayesha Mahmood",
+      "Farhan Siddiqui",
+    ],
+  },
+  {
+    label: "Devices",
+    kind: "device",
+    items: ["LAB-WS-14", "USB_VID_0781_PID_5591"],
+  },
+  {
+    label: "Tickets",
+    kind: "ticket",
+    items: ["JIRA-8821"],
+  },
+];
 
 interface DocumentListPanelProps {
   caseId: string;
@@ -22,6 +54,8 @@ interface DocumentListPanelProps {
   totalChunks: number;
   citedDocCounts: Map<string, number>;
   activeDocId: string | null;
+  selectedEntity: string | null;
+  onSelectEntity: (entity: string | null) => void;
   loading?: boolean;
   onSelectDocument: (doc: CaseDocument) => void;
 }
@@ -41,6 +75,17 @@ function getDocumentIcon(type: string) {
   return FileText;
 }
 
+function docMentionsTerm(doc: CaseDocument, termLower: string): boolean {
+  if (
+    doc.title.toLowerCase().includes(termLower) ||
+    doc.summary.toLowerCase().includes(termLower) ||
+    doc.author.toLowerCase().includes(termLower)
+  ) {
+    return true;
+  }
+  return doc.chunks.some((ch) => ch.text.toLowerCase().includes(termLower));
+}
+
 export function DocumentListPanel({
   caseId,
   caseTitle,
@@ -48,24 +93,35 @@ export function DocumentListPanel({
   totalChunks,
   citedDocCounts,
   activeDocId,
+  selectedEntity,
+  onSelectEntity,
   loading = false,
   onSelectDocument,
 }: DocumentListPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [showEntities, setShowEntities] = useState(true);
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return documents;
-    return documents.filter(
-      (doc) =>
+    const entityLower = selectedEntity?.trim().toLowerCase() ?? "";
+
+    return documents.filter((doc) => {
+      if (entityLower && !docMentionsTerm(doc, entityLower)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         doc.title.toLowerCase().includes(q) ||
         doc.type.toLowerCase().includes(q) ||
         doc.exhibit_ref.toLowerCase().includes(q) ||
         doc.author.toLowerCase().includes(q) ||
         doc.doc_id.toLowerCase().includes(q) ||
         doc.summary.toLowerCase().includes(q)
-    );
-  }, [documents, searchTerm]);
+      );
+    });
+  }, [documents, searchTerm, selectedEntity]);
+
+  const hasFilter = Boolean(searchTerm.trim() || selectedEntity);
 
   return (
     <aside
@@ -81,7 +137,7 @@ export function DocumentListPanel({
             aria-live="polite"
             className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap shrink-0"
           >
-            {searchTerm.trim()
+            {hasFilter
               ? `${filtered.length} of ${documents.length} files`
               : `${documents.length} files · ${totalChunks} chunks`}
           </span>
@@ -121,6 +177,76 @@ export function DocumentListPanel({
             </button>
           )}
         </div>
+
+        {/* People & Items Entity Filter */}
+        <div className="mt-3 border-t border-hairline/70 pt-2.5">
+          <button
+            type="button"
+            aria-expanded={showEntities}
+            onClick={() => setShowEntities((prev) => !prev)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded px-1 text-left text-[12px] font-semibold text-ink-secondary hover:text-amber focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          >
+            <span className="flex items-center gap-1.5">
+              <span>People &amp; Items</span>
+              {selectedEntity && (
+                <span className="rounded bg-amber/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber">
+                  1 active
+                </span>
+              )}
+            </span>
+            {showEntities ? (
+              <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          {showEntities && (
+            <div className="mt-1 space-y-2 pb-1">
+              {ENTITY_GROUPS.map((group) => {
+                const GroupIcon =
+                  group.kind === "person"
+                    ? User
+                    : group.kind === "device"
+                      ? Cpu
+                      : Tag;
+                return (
+                  <div key={group.label}>
+                    <p className="mb-1 flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <GroupIcon className="h-3 w-3" aria-hidden="true" />
+                      {group.label}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.items.map((item) => {
+                        const active = selectedEntity === item;
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            aria-pressed={active}
+                            aria-label={`Filter documents mentioning ${item}`}
+                            onClick={() =>
+                              onSelectEntity(active ? null : item)
+                            }
+                            className={`inline-flex min-h-[44px] items-center rounded-md border px-2.5 text-[11.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                              group.kind !== "person" ? "font-mono text-[10.5px]" : ""
+                            } ${
+                              active
+                                ? "border-amber bg-amber text-white"
+                                : "border-hairline bg-canvas text-ink-secondary hover:border-amber/60 hover:bg-elevated hover:text-ink"
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="scroll-pane flex-1 overflow-y-auto divide-y divide-hairline/70">
@@ -140,14 +266,17 @@ export function DocumentListPanel({
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-[14px] text-ink-secondary">
-              No exhibits match &ldquo;{searchTerm}&rdquo;.
+              No exhibits match the current filter.
             </p>
             <button
               type="button"
-              onClick={() => setSearchTerm("")}
-              className="mt-3 min-h-[44px] rounded-md border border-hairline px-4 text-[13px] font-medium text-amber hover:border-amber hover:bg-elevated"
+              onClick={() => {
+                setSearchTerm("");
+                onSelectEntity(null);
+              }}
+              className="mt-3 min-h-[44px] rounded-md border border-hairline px-4 text-[13px] font-medium text-amber hover:border-amber hover:bg-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
             >
-              Clear search
+              Clear filters
             </button>
           </div>
         ) : (

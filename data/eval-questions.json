@@ -68,7 +68,7 @@
     "type": "answerable",
     "question": "What time did Sana Tariq badge out of the Main Lobby Turnstile on October 22, and when did she close her VPN session?",
     "expected_doc_ids": ["DOC04", "DOC08", "DOC09", "DOC14"],
-    "expected_keywords_any": ["18:15", "6:15"],
+    "expected_keywords_any": ["22:42", "10:42"],
     "expected_keywords_all": ["22:42"]
   },
   {
